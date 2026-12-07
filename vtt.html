@@ -428,7 +428,7 @@ body.remote #pmsg.show{display:block}
 <script>
 (()=>{
 'use strict';
-const VERSION='v0.29';
+const VERSION='v0.30';
 const IS_PLAYER=new URLSearchParams(location.search).get('view')==='player';
 document.body.classList.add(IS_PLAYER?'player':'gm');
 const $=id=>document.getElementById(id);
@@ -514,7 +514,7 @@ function defaultState(){
   const s=newScene('Scene 1');
   return {v:2,active:s.id,scenes:[s],assets:{},library:[],blackout:false,activeLayer:'token',players:[],
     layers:{map:{vis:true,lock:false},item:{vis:true,lock:false},token:{vis:true,lock:false},gm:{vis:true,lock:false}},
-    ui:{plLock:false,plDraw:true,plPing:true,plBase:'',collapsed:{},leftTab:'objects',dockL:true,dockR:true,moveRuler:true,diag:'std',shareRuler:false,strict:true,initOpen:false,initBox:null,libGroup:'folder',libTag:''},init:{list:[],turn:null,round:1,show:false}};
+    ui:{hpStyle:'inside',hpNumSize:'M',plLock:false,plDraw:true,plPing:true,plBase:'',collapsed:{},leftTab:'objects',dockL:true,dockR:true,moveRuler:true,diag:'std',shareRuler:false,strict:true,initOpen:false,initBox:null,libGroup:'folder',libTag:''},init:{list:[],turn:null,round:1,show:false}};
 }
 function normState(st){
   const d=defaultState();
@@ -861,6 +861,7 @@ const AURA_PRESETS=[
   ['Aura of Protection (10 ft)',{r:10,inn:0,color:'#6fa8ff',op:.3,style:'spell'}],
   ['Aura of Vitality (30 ft)',{r:30,inn:0,color:'#5fd07a',op:.3,style:'spell'}]
 ];
+function auraPresetIdx(a){ if(!a) return -1; return AURA_PRESETS.findIndex(q=>{const p=q[1];return p.r===a.r&&p.inn===a.inn&&p.color===a.color&&Math.abs(p.op-a.op)<0.001&&p.style===a.style;}); }
 function auraCenter(ob,g){
   if(ob.kind==='token'){const r=ob.size*g/2;return {x:ob.x+r,y:ob.y+r};}
   return {x:ob.x+ob.w*g/2,y:ob.y+ob.h*g/2};
@@ -1004,24 +1005,43 @@ function drawToken(t,scene,assets,v,o){
   ctx.lineWidth=Math.max(2/v.s,d*0.035); ctx.strokeStyle='#c9a24a'; ctx.stroke();
   if(dead){ctx.globalAlpha=0.95;drawCondIcon('dead',cx,cy,d*0.3,'#fff');}
   ctx.restore();
+  if(o.ringOwn&&(t.owners||[]).includes(o.ringOwn)){
+    const rw=Math.max(2.5/v.s,d*0.04); ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,r+rw/2-0.5,0,Math.PI*2); ctx.lineWidth=rw; ctx.strokeStyle=o.ringColor||'#ffd35a'; ctx.stroke(); ctx.restore();
+  }
   ctx.save(); if(t.hidden) ctx.globalAlpha=0.45;
   const mineHp=!!(o.hpOwn&&(t.owners||[]).includes(o.hpOwn));
+  let topOff=0, botOff=0;
   if(t.maxHp>0&&(o.gm||mineHp||t.hpPub)){
-    const bw=d*0.7,bh=Math.max(4/v.s,d*0.07),bx=cx-bw/2,by=cy+r*0.62;
-    ctx.fillStyle='rgba(0,0,0,.7)'; ctx.fillRect(bx,by,bw,bh);
-    const f=clamp(t.hp/t.maxHp,0,1);
-    ctx.fillStyle=f>0.5?'#4f9a4f':f>0.25?'#c9a24a':'#b04040'; ctx.fillRect(bx,by,bw*f,bh);
-    if(!o.gm&&(mineHp||t.hpPub==='num')){
-      const fs=Math.max(10/v.s,d*0.2), tx=t.hp+'/'+t.maxHp; ctx.font='700 '+fs+'px Lora,serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    const hc=((o.gm&&S)?S.ui:scene.hpUi)||{}, hstyle=hc.hpStyle||'inside', ns={S:0.75,M:1,L:1.4,XL:1.9}[hc.hpNumSize]||1;
+    const showNum=!o.gm&&(mineHp||t.hpPub==='num'), f=clamp(t.hp/t.maxHp,0,1), col=f>0.5?'#4f9a4f':f>0.25?'#c9a24a':'#b04040', tx=t.hp+'/'+t.maxHp;
+    const fs=Math.max(10/v.s,d*0.2)*ns; ctx.font='700 '+fs+'px Lora,serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    const badge=()=>{
       const tw=ctx.measureText(tx).width+fs*0.7, th=fs*1.35, bx2=cx+r*0.75-tw/2, by2=cy-r*0.95;
-      ctx.fillStyle='rgba(20,17,13,.9)'; ctx.fillRect(bx2,by2,tw,th); ctx.lineWidth=Math.max(1/v.s,fs*0.07); ctx.strokeStyle='#c9a24a'; ctx.strokeRect(bx2,by2,tw,th);
+      ctx.fillStyle='rgba(20,17,13,.92)'; ctx.fillRect(bx2,by2,tw,th); ctx.lineWidth=Math.max(1/v.s,fs*0.07); ctx.strokeStyle='#c9a24a'; ctx.strokeRect(bx2,by2,tw,th);
       ctx.fillStyle='#f3ead3'; ctx.fillText(tx,bx2+tw/2,by2+th/2+fs*0.04);
+    };
+    if(hstyle==='ring'){
+      const rw=Math.max(4/v.s,d*0.08), rr=r-2-Math.max(2/v.s,d*0.035)/2-rw/2;
+      ctx.lineWidth=rw; ctx.lineCap='butt'; ctx.strokeStyle='rgba(0,0,0,.65)'; ctx.beginPath(); ctx.arc(cx,cy,rr,0,Math.PI*2); ctx.stroke();
+      if(f>0){ ctx.strokeStyle=col; ctx.beginPath(); ctx.arc(cx,cy,rr,-Math.PI/2,-Math.PI/2+Math.PI*2*f); ctx.stroke(); }
+      if(showNum) badge();
+    } else if(hstyle==='top'||hstyle==='bottom'){
+      const bh0=Math.max(4/v.s,d*0.07), bh=showNum?Math.max(bh0,fs*1.3):bh0, tw=showNum?ctx.measureText(tx).width+fs*0.8:0, bw=Math.max(d*0.9,tw), bx=cx-bw/2, gap=Math.max(2/v.s,d*0.03);
+      const by=hstyle==='top'?t.y-gap-bh:t.y+d+gap;
+      ctx.fillStyle='rgba(0,0,0,.78)'; ctx.fillRect(bx,by,bw,bh); ctx.fillStyle=col; ctx.fillRect(bx,by,bw*f,bh);
+      ctx.lineWidth=Math.max(1/v.s,d*0.02); ctx.strokeStyle='#c9a24a'; ctx.strokeRect(bx,by,bw,bh);
+      if(showNum){ ctx.lineJoin='round'; ctx.lineWidth=fs*0.2; ctx.strokeStyle='rgba(0,0,0,.9)'; ctx.strokeText(tx,cx,by+bh/2+fs*0.04); ctx.fillStyle='#fff'; ctx.fillText(tx,cx,by+bh/2+fs*0.04); }
+      if(hstyle==='top') topOff=bh+gap; else botOff=bh+gap;
+    } else {
+      const bw=d*0.7,bh=Math.max(4/v.s,d*0.07),bx=cx-bw/2,by=cy+r*0.62;
+      ctx.fillStyle='rgba(0,0,0,.7)'; ctx.fillRect(bx,by,bw,bh); ctx.fillStyle=col; ctx.fillRect(bx,by,bw*f,bh);
+      if(showNum) badge();
     }
   }
   const shown=conds.filter(k=>k!=='dead'&&CONDMAP[k]);
   if(shown.length){
     const bs=clamp(g*0.3,12/v.s,g*0.5), step=Math.min(bs,(Math.max(d,g)*1.6)/shown.length);
-    const x0=cx-(shown.length-1)*step/2, y=t.y-bs*0.15;
+    const x0=cx-(shown.length-1)*step/2, y=t.y-(topOff?topOff+bs*0.62:bs*0.15);
     ctx.textAlign='center'; ctx.textBaseline='middle';
     shown.forEach((k,i)=>{
       const x=x0+i*step;
@@ -1033,7 +1053,7 @@ function drawToken(t,scene,assets,v,o){
   if(t.showName && t.name){
     const fs=Math.max(g*0.2,Math.min(g*0.35,13/v.s));
     ctx.font='600 '+fs+'px Lora,serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-    const tw=ctx.measureText(t.name).width, ly=t.y+d+fs*0.75;
+    const tw=ctx.measureText(t.name).width, ly=t.y+d+fs*0.75+botOff;
     ctx.fillStyle='rgba(20,17,13,.8)'; ctx.fillRect(cx-tw/2-fs*0.4,ly-fs*0.7,tw+fs*0.8,fs*1.4);
     ctx.fillStyle='#f3ead3'; ctx.fillText(t.name,cx,ly+fs*0.05);
   }
@@ -1070,7 +1090,7 @@ function render(){
       ctx.fillText('Waiting for the GM…',W/2,H/2); return;
     }
     if(P.black){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);return;}
-    {const v=pview(); draw(P.scene,P.assets,v,{gm:false,hpOwn:(P.remote&&P.hpOn&&P.me)?P.me.pid:null}); if(P.remote) drawPOverlay(v);}
+    {const v=pview(); draw(P.scene,P.assets,v,{gm:false,hpOwn:(P.remote&&P.hpOn&&P.me)?P.me.pid:null,ringOwn:(P.remote&&P.me)?P.me.pid:null,ringColor:P.me&&P.me.color}); if(P.remote) drawPOverlay(v);}
   } else if(S){
     draw(cur(),S.assets,view,{gm:true,vis:{map:S.layers.map.vis,item:S.layers.item.vis,token:S.layers.token.vis,gm:S.layers.gm.vis}});
   }
@@ -1087,7 +1107,7 @@ function send(m){
 const pubObj=o=>o.hidden||o.layer==='gm'?false:true;
 function publicScene(sc,pid){
   const {thumb,...rest}=sc;
-  return Object.assign(rest,{objects:sc.objects.filter(pubObj).map(o=>{const {hp,maxHp,stats,notes,trig,room,touch,twho,roomClose,links,linkClose,...r}=o;if(o.kind==='token'&&(o.hpPub||(pid&&(o.owners||[]).includes(pid)))){r.hp=hp;r.maxHp=maxHp;}if(r.aura&&r.aura.pub===false)r.aura=null;return r;})});
+  return Object.assign(rest,{hpUi:{hpStyle:S.ui.hpStyle||'inside',hpNumSize:S.ui.hpNumSize||'M'},objects:sc.objects.filter(pubObj).map(o=>{const {hp,maxHp,stats,notes,trig,room,touch,twho,roomClose,links,linkClose,...r}=o;if(o.kind==='token'&&(o.hpPub||(pid&&(o.owners||[]).includes(pid)))){r.hp=hp;r.maxHp=maxHp;}if(r.aura&&r.aura.pub===false)r.aura=null;return r;})});
 }
 function sendFull(){
   if(!S) return;
@@ -1340,6 +1360,12 @@ function renderPlayers(){
   const ck=(label,key,def,tip)=>{ const i=el('input',{type:'checkbox',checked:def?S.ui[key]!==false:!!S.ui[key]}); i.onchange=()=>{S.ui[key]=i.checked;dirty();sendYouAll();}; return el('div',{class:'row'},el('label',{class:'tightl',title:tip},i,' '+label)); };
   rules.append(ck('Lock player movement','plLock',false,'Players cannot move their tokens while this is on'),ck('Players can draw','plDraw',true,'Pen, line, rectangle and ellipse on the token layer'),ck('Players can ping','plPing',true,'Players can ping the map'));
   h.append(rules);
+  const hpS=el('div',{class:'sec'},el('h3',{},'HP display',info('How HP bars look for everyone (you and the players). Inside: bar in the lower part of the token. Around: a ring that follows the token’s edge. Above / Below: a bar outside the token – when numbers are shown they are written inside the bar. The number size applies to the players’ HP numbers.')));
+  const stSel=el('select'); for(const [k,n] of [['inside','Inside the token'],['ring','Around the token (ring)'],['top','Above the token'],['bottom','Below the token']]) stSel.append(el('option',{value:k,text:n})); stSel.value=S.ui.hpStyle||'inside';
+  stSel.onchange=()=>{S.ui.hpStyle=stSel.value;commit();requestRender();};
+  const nsSel=el('select'); for(const [k,n] of [['S','Small'],['M','Medium'],['L','Large'],['XL','Extra large']]) nsSel.append(el('option',{value:k,text:n})); nsSel.value=S.ui.hpNumSize||'M';
+  nsSel.onchange=()=>{S.ui.hpNumSize=nsSel.value;commit();requestRender();};
+  hpS.append(frow('Bar',stSel),frow('Numbers',nsSel)); h.append(hpS);
   const pls=el('div',{class:'sec'},el('h3',{},'Players',info('Players appear here the first time they join. Give a player a token under “Controlled by” in the Inspector, or approve their request when they ask. Several players can share a token.')));
   if(!S.players.length) pls.append(el('div',{class:'pnote',text:'No players yet – share the join link.'}));
   for(const pl of S.players){
@@ -1430,7 +1456,6 @@ function pCorners(b){ return [{x:b.x,y:b.y},{x:b.x+b.w,y:b.y},{x:b.x+b.w,y:b.y+b
 function drawPOverlay(v){
   const dpr=cv._dpr||1, g=P.scene.grid.size, me=P.me;
   ctx.save(); ctx.setTransform(dpr*v.s,0,0,dpr*v.s,dpr*v.x,dpr*v.y);
-  if(me) for(const o of pOwn()){ const r=o.size*g/2; ctx.beginPath(); ctx.arc(o.x+r,o.y+r,r+3/v.s,0,7); ctx.strokeStyle=me.color||'#ffd35a'; ctx.lineWidth=3/v.s; ctx.stroke(); }
   const so=selObjP();
   if(so){
     const b=objBox(so,g); ctx.setLineDash([6/v.s,4/v.s]); ctx.lineWidth=1.5/v.s; ctx.strokeStyle='#fff'; ctx.strokeRect(b.x,b.y,b.w,b.h); ctx.setLineDash([]);
@@ -1497,6 +1522,7 @@ function openPEdit(t,e){
   closePEdit(); closeMenu();
   const box=el('div',{id:'pedit'}); pedit=box;
   box.addEventListener('pointerdown',ev=>ev.stopPropagation()); box.addEventListener('contextmenu',ev=>ev.preventDefault());
+  box.addEventListener('input',()=>setTimeout(()=>box._sync&&box._sync(),0)); box.addEventListener('change',()=>setTimeout(()=>box._sync&&box._sync(),0));
   const send=set=>sendNet({type:'edit',id:t.id,set});
   const build=()=>{
     box.innerHTML='';
@@ -1526,13 +1552,14 @@ function openPEdit(t,e){
       b.onclick=()=>{ t.conds=(t.conds||[]).includes(c.k)?t.conds.filter(k=>k!==c.k):[...(t.conds||[]),c.k]; b.classList.toggle('on'); send({conds:t.conds}); };
       wrap.append(b);
     }
-    box.append(wrap,el('h4',{text:'Aura / light'}));
+    box._sync=null; box.append(wrap,el('h4',{text:'Aura / light'}));
     const a=t.aura, on=el('input',{type:'checkbox',checked:!!(a&&a.on)});
     on.onchange=()=>{ if(!t.aura) t.aura=newAura(AURA_PRESETS[1][1]); t.aura.on=on.checked; send({aura:t.aura}); build(); };
     box.append(frow('',el('label',{class:'tightl'},on,' Glow / aura around me')));
     if(a&&a.on){
       const ab=(inp,key,parse=v=>v,evt='change')=>{ inp.addEventListener(evt,()=>{ const v=parse(inp.type==='checkbox'?inp.checked:inp.value); if(v===undefined||v!==v) return; t.aura[key]=v; send({aura:t.aura}); }); return inp; };
-      const ps=el('select',{},el('option',{value:'',text:'Preset…'}),...AURA_PRESETS.map((q,i)=>el('option',{value:i,text:q[0]})));
+      const ps=el('select',{},el('option',{value:'',text:'Custom'}),...AURA_PRESETS.map((q,i)=>el('option',{value:i,text:q[0]})));
+      const pi0=auraPresetIdx(a); ps.value=pi0>=0?String(pi0):''; box._sync=()=>{ const i=auraPresetIdx(t.aura); ps.value=i>=0?String(i):''; };
       ps.onchange=()=>{ if(ps.value==='') return; t.aura=newAura(AURA_PRESETS[+ps.value][1]); send({aura:t.aura}); build(); };
       box.append(frow('Preset',ps));
       const st=el('select',{},el('option',{value:'light',text:'Light (soft glow)'}),el('option',{value:'spell',text:'Spell area'})); st.value=a.style; ab(st,'style'); st.addEventListener('change',()=>setTimeout(build,0));
@@ -2303,7 +2330,9 @@ function renderInspector(){
     on.onchange=()=>{pushUndo();if(!o.aura)o.aura=newAura(AURA_PRESETS[1][1]);o.aura.on=on.checked;commit();renderInspector();};
     as.append(frow('',el('label',{},on,' Glow / aura around this '+(o.kind==='token'?'token':'item'))));
     if(a&&a.on){
-      const ps=el('select',{},el('option',{value:'',text:'Preset…'}),...AURA_PRESETS.map((q,i)=>el('option',{value:i,text:q[0]})));
+      const ps=el('select',{},el('option',{value:'',text:'Custom'}),...AURA_PRESETS.map((q,i)=>el('option',{value:i,text:q[0]})));
+      const pi0=auraPresetIdx(a); ps.value=pi0>=0?String(pi0):'';
+      const syncPs=()=>{ const i=auraPresetIdx(o.aura); ps.value=i>=0?String(i):''; }; as.addEventListener('input',()=>setTimeout(syncPs,0)); as.addEventListener('change',()=>setTimeout(syncPs,0));
       ps.onchange=()=>{if(ps.value==='')return;pushUndo();const pub=o.aura.pub;o.aura=newAura(AURA_PRESETS[+ps.value][1]);o.aura.pub=pub;commit();renderInspector();};
       as.append(frow('Preset',ps));
       const st=el('select',{},el('option',{value:'light',text:'Light (soft glow)'}),el('option',{value:'spell',text:'Spell area (flat + ring)'})); st.value=a.style;
