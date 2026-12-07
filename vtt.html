@@ -240,6 +240,13 @@ body.remote #pmsg.show{display:block}
 #ptools .dopt select{background:#1b1713;color:#e8dcc0;border:1px solid #6b5a3a;border-radius:4px;font-size:13px}
 #ptext{position:absolute;z-index:90;background:rgba(20,17,13,.78);border:1px dashed #c9a24a;border-radius:3px;font-family:Lora,serif;font-weight:600;padding:0 4px;min-width:150px;outline:none}
 #pedit{position:fixed;z-index:95;width:290px;max-height:calc(100vh - 12px);overflow-y:auto;background:var(--panel);color:var(--ink);border:2px solid var(--ink);box-shadow:2px 3px 0 rgba(0,0,0,.35);border-radius:6px;padding:8px 10px;font-size:13px}
+#pfx{position:fixed;z-index:94;width:300px;max-height:calc(100vh - 12px);overflow-y:auto;background:var(--panel);color:var(--ink);border:2px solid var(--ink);box-shadow:2px 3px 0 rgba(0,0,0,.35);border-radius:6px;padding:8px 10px;font-size:13px}
+#pfx .ph2{cursor:move;user-select:none;touch-action:none;display:flex;align-items:center;gap:6px;margin-bottom:4px}
+#pfx .ph2 .sp{flex:1}
+#pfx h4{margin:8px 0 3px;font:600 13px Cinzel,serif;color:var(--gold)}
+#pfx .row{display:flex;align-items:center;gap:5px;margin:4px 0}
+#pfx .row label{min-width:62px;color:var(--muted)}
+#pfx input[type=number]{width:62px}
 #pedit .ph2{cursor:move;user-select:none;touch-action:none;display:flex;align-items:center;gap:6px;margin-bottom:4px}
 #pedit .ph2 .sp{flex:1}
 #pedit h4{margin:8px 0 2px;font:600 13px Cinzel,serif;color:var(--gold)}
@@ -428,7 +435,7 @@ body.remote #pmsg.show{display:block}
 <script>
 (()=>{
 'use strict';
-const VERSION='v0.30';
+const VERSION='v0.31';
 const IS_PLAYER=new URLSearchParams(location.search).get('view')==='player';
 document.body.classList.add(IS_PLAYER?'player':'gm');
 const $=id=>document.getElementById(id);
@@ -677,7 +684,7 @@ function propHandles(o,g,v){
 }
 
 /* ---------- effect templates & ruler ---------- */
-const curFt=()=>S?cur().ft:5;
+const curFt=()=>S?cur().ft:(P&&P.scene?P.scene.ft:5);
 function tplGeom(o,g,ft){
   const k=g/ft,a=o.rot*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);
   const Pt=(lx,ly)=>({x:o.x+lx*ca-ly*sa,y:o.y+lx*sa+ly*ca});
@@ -1012,7 +1019,7 @@ function drawToken(t,scene,assets,v,o){
   const mineHp=!!(o.hpOwn&&(t.owners||[]).includes(o.hpOwn));
   let topOff=0, botOff=0;
   if(t.maxHp>0&&(o.gm||mineHp||t.hpPub)){
-    const hc=((o.gm&&S)?S.ui:scene.hpUi)||{}, hstyle=hc.hpStyle||'inside', ns={S:0.75,M:1,L:1.4,XL:1.9}[hc.hpNumSize]||1;
+    let hc=((o.gm&&S)?S.ui:scene.hpUi)||{}; if(o.hpUi) hc=Object.assign({},hc,o.hpUi); const hstyle=hc.hpStyle||'inside', ns={S:0.75,M:1,L:1.4,XL:1.9}[hc.hpNumSize]||1;
     const showNum=!o.gm&&(mineHp||t.hpPub==='num'), f=clamp(t.hp/t.maxHp,0,1), col=f>0.5?'#4f9a4f':f>0.25?'#c9a24a':'#b04040', tx=t.hp+'/'+t.maxHp;
     const fs=Math.max(10/v.s,d*0.2)*ns; ctx.font='700 '+fs+'px Lora,serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
     const badge=()=>{
@@ -1090,7 +1097,7 @@ function render(){
       ctx.fillText('Waiting for the GM…',W/2,H/2); return;
     }
     if(P.black){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);return;}
-    {const v=pview(); draw(P.scene,P.assets,v,{gm:false,hpOwn:(P.remote&&P.hpOn&&P.me)?P.me.pid:null,ringOwn:(P.remote&&P.me)?P.me.pid:null,ringColor:P.me&&P.me.color}); if(P.remote) drawPOverlay(v);}
+    {const v=pview(); draw(P.scene,P.assets,v,{gm:false,hpOwn:(P.remote&&P.hpOn&&P.me)?P.me.pid:null,ringOwn:(P.remote&&P.me)?P.me.pid:null,ringColor:P.me&&P.me.color,hpUi:P.remote?P.hpPref:null}); if(P.remote) drawPOverlay(v);}
   } else if(S){
     draw(cur(),S.assets,view,{gm:true,vis:{map:S.layers.map.vis,item:S.layers.item.vis,token:S.layers.token.vis,gm:S.layers.gm.vis}});
   }
@@ -1190,7 +1197,7 @@ const hist=pid=>{ let h=plHist.get(pid); if(!h){ h={u:[],r:[]}; plHist.set(pid,h
 const cloneJ=o=>JSON.parse(JSON.stringify(o));
 function hpush(pid,op){ const h=hist(pid); h.u.push(op); if(h.u.length>60) h.u.shift(); h.r.length=0; }
 const sanColor=(c,def)=>/^#[0-9a-fA-F]{6}$/.test(c)?c:def;
-const isMineD=(o,pl)=>!!o&&o.by===pl.id&&(o.kind==='draw'||o.kind==='text');
+const isMineD=(o,pl)=>!!o&&o.by===pl.id&&(o.kind==='draw'||o.kind==='text'||o.kind==='template');
 function runOp(op,dir){
   const sc=cur(), find=id=>sc.objects.findIndex(x=>x.id===id);
   if(op.t==='add'){
@@ -1218,6 +1225,16 @@ function sanAura(a){
   return {on:!!a.on,pub:true,r,inn,color:sanColor(a.color,'#ffcf70'),op:clamp(+a.op||0.4,0.1,0.9),style:a.style==='spell'?'spell':'light'};
 }
 function sanDrawProp(o,k,v){
+  if(o.kind==='template'){
+    if(k==='x'||k==='y') return finite(v)?clamp(v,-1e5,1e5):undefined;
+    if(k==='rot') return finite(+v)?((+v%360)+360)%360:undefined;
+    if(k==='len') return finite(+v)?clamp(Math.round(+v),1,300):undefined;
+    if(k==='wid') return finite(+v)?clamp(Math.round(+v),1,100):undefined;
+    if(k==='color') return /^#[0-9a-fA-F]{6}$/.test(v)?v:undefined;
+    if(k==='showName') return !!v;
+    if(k==='name') return typeof v==='string'?v.trim().slice(0,40):undefined;
+    return undefined;
+  }
   if(k==='x'||k==='y') return finite(v)?clamp(v,-1e5,1e5):undefined;
   if(k==='pts'){
     if(!Array.isArray(v)||v.length<1||v.length>1500) return undefined;
@@ -1239,6 +1256,8 @@ function sanTokProp(o,k,v){
   if(k==='showName') return !!v;
   if(k==='conds') return Array.isArray(v)?[...new Set(v.filter(c=>typeof c==='string'&&CONDMAP[c]))]:undefined;
   if(k==='aura') return sanAura(v);
+  if(k==='hpPub') return (v===''||v==='bar'||v==='num')?v:undefined;
+  if(k==='img'){ if(v===null) return null; return (typeof v==='string'&&v.length<160000&&/^data:image\/(webp|png|jpeg);base64,/.test(v))?v:undefined; }
   return undefined;
 }
 function onRemote(m,conn){
@@ -1303,11 +1322,20 @@ function onRemote(m,conn){
     }
     if(ownTok(pl,m.id)){
       let n=0; pushUndoCo('pl'+pl.id+o.id);
-      for(const k of Object.keys(set)){ const v=sanTokProp(o,k,set[k]); if(v===undefined) continue; o[k]=v; n++; if(k==='size'){ const q=snapTok(o,o.x,o.y); o.x=q.x; o.y=q.y; } }
+      for(const k of Object.keys(set)){ const v=sanTokProp(o,k,set[k]); if(v===undefined) continue; if(k==='img'){ if(v===null) o.img=null; else{ const aid=uid(); S.assets[aid]=v; o.img=aid; } } else o[k]=v; n++; if(k==='size'){ const q=snapTok(o,o.x,o.y); o.x=q.x; o.y=q.y; } }
       if(n){ commit(); renderObjList(); renderInspector(); }
       return;
     }
     return;
+  }
+  if(m.type==='tpl'){
+    if(S.ui.plDraw===false) return; const o=m.o||{};
+    if(!['circle','cone','cube','line'].includes(o.shape)||!finite(o.x)||!finite(o.y)) return;
+    if(sc.objects.filter(x=>x.by===pl.id&&x.kind==='template').length>=6){ try{conn.send({vtt:1,type:'msg',text:'You can have at most 6 effects – delete one first'});}catch(e){} return; }
+    const obj=normObj({kind:'template',shape:o.shape,len:clamp(Math.round(+o.len||20),1,300),wid:clamp(Math.round(+o.wid||5),1,100),name:String(o.name||'').slice(0,40),color:sanColor(o.color,TPL_COLORS[o.shape]),layer:'token',by:pl.id,group:'Drawn by '+pl.name,x:clamp(o.x,-1e5,1e5),y:clamp(o.y,-1e5,1e5)});
+    if(!o.fromTok){ const q=snapTok(obj,obj.x,obj.y); obj.x=q.x; obj.y=q.y; }
+    pushUndo(); sc.objects.push(obj); hpush(pl.id,{t:'add',obj:cloneJ(obj)}); commit(); renderObjList();
+    try{ conn.send({vtt:1,type:'sel',id:obj.id}); }catch(e){} return;
   }
   if(m.type==='order'){
     const i=sc.objects.findIndex(x=>x.id===m.id&&isMineD(x,pl)); if(i<0||(m.to!=='front'&&m.to!=='back')) return;
@@ -1359,6 +1387,8 @@ function renderPlayers(){
   const rules=el('div',{class:'sec'},el('h3',{},'Rules'));
   const ck=(label,key,def,tip)=>{ const i=el('input',{type:'checkbox',checked:def?S.ui[key]!==false:!!S.ui[key]}); i.onchange=()=>{S.ui[key]=i.checked;dirty();sendYouAll();}; return el('div',{class:'row'},el('label',{class:'tightl',title:tip},i,' '+label)); };
   rules.append(ck('Lock player movement','plLock',false,'Players cannot move their tokens while this is on'),ck('Players can draw','plDraw',true,'Pen, line, rectangle and ellipse on the token layer'),ck('Players can ping','plPing',true,'Players can ping the map'));
+  const ish=el('input',{type:'checkbox',checked:!!ini().show}); ish.onchange=()=>{ ini().show=ish.checked; const c=$('iShow'); if(c) c.checked=ish.checked; initChanged(); };
+  rules.append(el('div',{class:'row'},el('label',{class:'tightl',title:'Players see the initiative order and whose turn it is (same switch as in the Initiative panel). Entries whose token is hidden stay secret.'},ish,' Show initiative to players')));
   h.append(rules);
   const hpS=el('div',{class:'sec'},el('h3',{},'HP display',info('How HP bars look for everyone (you and the players). Inside: bar in the lower part of the token. Around: a ring that follows the token’s edge. Above / Below: a bar outside the token – when numbers are shown they are written inside the bar. The number size applies to the players’ HP numbers.')));
   const stSel=el('select'); for(const [k,n] of [['inside','Inside the token'],['ring','Around the token (ring)'],['top','Above the token'],['bottom','Below the token']]) stSel.append(el('option',{value:k,text:n})); stSel.value=S.ui.hpStyle||'inside';
@@ -1409,6 +1439,7 @@ function applyTb(){
   } else Object.assign(h.style,{left:'',top:'',right:'',bottom:'',margin:'',width:''});
 }
 window.addEventListener('resize',()=>{ if(IS_PLAYER&&P.remote) applyTb(); });
+let pfx=null;
 function updatePTools(){
   const h=$('ptools'); if(!h) return; h.innerHTML='';
   const me=P.me||{name:'…',color:'#888'}, ok=P.netState==='on', dr=me.draw!==false;
@@ -1447,9 +1478,12 @@ function updatePTools(){
     }
     h.append(sep(),el('button',{title:'Undo your last drawing / text change (Ctrl+Z)',text:'↶',onclick:()=>sendNet({type:'undo'})}),el('button',{title:'Redo (Ctrl+Y)',text:'↷',onclick:()=>sendNet({type:'redo'})}));
   }
+  if(dr) h.append(sep(),el('button',{class:pfx?'on':'',title:'Place spell and effect areas (circle, cone, cube, line)',text:'✦ Effects',onclick:()=>{ if(pfx) closePFx(); else openPFx(); updatePTools(); }}));
   h.append(sep(),el('button',{title:'Fit the whole map',text:'⤢ Fit map',onclick:()=>{P.view=null;P.userView=false;requestRender();}}));
   applyTb();
 }
+const selTplP=()=>P.sel&&P.scene?P.scene.objects.find(o=>o.id===P.sel&&o.kind==='template'&&o.by===(P.me&&P.me.pid)):null;
+const pOwnTpl=()=>P.scene&&P.me?P.scene.objects.filter(o=>o.kind==='template'&&o.by===P.me.pid):[];
 const selObjP=()=>P.sel&&P.scene?P.scene.objects.find(o=>o.id===P.sel&&(o.kind==='draw'||o.kind==='text')&&o.by===(P.me&&P.me.pid)):null;
 const pOwnDraw=()=>P.scene&&P.me?P.scene.objects.filter(o=>(o.kind==='draw'||o.kind==='text')&&o.by===P.me.pid):[];
 function pCorners(b){ return [{x:b.x,y:b.y},{x:b.x+b.w,y:b.y},{x:b.x+b.w,y:b.y+b.h},{x:b.x,y:b.y+b.h}]; }
@@ -1461,6 +1495,8 @@ function drawPOverlay(v){
     const b=objBox(so,g); ctx.setLineDash([6/v.s,4/v.s]); ctx.lineWidth=1.5/v.s; ctx.strokeStyle='#fff'; ctx.strokeRect(b.x,b.y,b.w,b.h); ctx.setLineDash([]);
     const hs=9/v.s; for(const c of pCorners(b)){ ctx.fillStyle='#fff'; ctx.fillRect(c.x-hs/2,c.y-hs/2,hs,hs); ctx.lineWidth=1.5/v.s; ctx.strokeStyle='#c9a24a'; ctx.strokeRect(c.x-hs/2,c.y-hs/2,hs,hs); }
   }
+  const st=selTplP();
+  if(st){ const geo=tplGeom(st,g,P.scene.ft), hs=11/v.s; ctx.fillStyle='#fff'; ctx.strokeStyle='#c9a24a'; ctx.lineWidth=2/v.s; ctx.fillRect(geo.tip.x-hs/2,geo.tip.y-hs/2,hs,hs); ctx.strokeRect(geo.tip.x-hs/2,geo.tip.y-hs/2,hs,hs); }
   const c=pdrag&&pdrag.t==='shape'?pdrag.o:null;
   if(c){
     ctx.strokeStyle=P.dopt.color||(me&&me.color)||'#e6194b'; ctx.fillStyle=ctx.strokeStyle; ctx.lineWidth=P.dopt.width; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.globalAlpha=0.85;
@@ -1508,6 +1544,14 @@ function drawMenu(o,e){
   const COLORS=[...PL_COLORS,'#000000','#ffffff'];
   const sw=c=>el('span',{style:'display:inline-block;width:14px;height:14px;border:1px solid #000;margin-right:6px;vertical-align:middle;background:'+c});
   const set=(k,v)=>{ o[k]=v; sendNet({type:'edit',id:o.id,set:{[k]:v}}); requestRender(); };
+  if(o.kind==='template'){
+    const ti=[{t:'Colour',sub:COLORS.map(c=>({t:c===(P.me&&P.me.color)?'Your colour':c,icon:sw(c),fn:()=>set('color',c)}))},
+      {t:o.shape==='circle'?'Radius':o.shape==='line'?'Length':'Size',sub:[5,10,15,20,30,40,60,90,120].map(n=>({t:n+' ft',ck:o.len===n,fn:()=>set('len',n)}))}];
+    if(o.shape==='line') ti.push({t:'Width',sub:[5,10,15,20].map(n=>({t:n+' ft',ck:o.wid===n,fn:()=>set('wid',n)}))});
+    ti.push({t:'Show label',ck:!!o.showName,fn:()=>set('showName',!o.showName)},{t:'To front',fn:()=>sendNet({type:'order',id:o.id,to:'front'})},
+      {t:'Delete',confirm:1,fn:()=>{ P.scene.objects=P.scene.objects.filter(x=>x!==o); if(P.sel===o.id)P.sel=null; sendNet({type:'erase',id:o.id}); requestRender(); }});
+    openMenu(e.clientX,e.clientY,ti); return;
+  }
   const items=[{t:'Colour',sub:COLORS.map(c=>({t:c===(P.me&&P.me.color)?'Your colour':c,icon:sw(c),fn:()=>set('color',c)}))}];
   if(o.kind==='draw') items.push({t:'Line width',sub:[['Thin',2],['Normal',4],['Thick',8],['Heavy',14],['Extra heavy',24]].map(([n,w])=>({t:n,ck:o.width===w,fn:()=>set('width',w)}))});
   if(o.kind==='draw'&&(o.shape==='rect'||o.shape==='ellipse')) items.push({t:'Filled',ck:!!o.fill,fn:()=>set('fill',!o.fill)});
@@ -1545,6 +1589,17 @@ function openPEdit(t,e){
     box.append(frow('Size',sz,co));
     const sn=el('input',{type:'checkbox',checked:!!t.showName}); sn.onchange=()=>{t.showName=sn.checked;send({showName:sn.checked});};
     box.append(frow('',el('label',{class:'tightl'},sn,' Show name')));
+    const ip=el('input',{type:'file',accept:'image/*',style:'display:none'});
+    ip.onchange=async()=>{ const f=ip.files&&ip.files[0]; if(!f) return; try{ const url=await tokenImage(f); const tid='pi'+uid(); P.assets[tid]=url; t.img=tid; send({img:url}); requestRender(); build(); }catch(err){ pmsg('Could not read that image'); } };
+    box.append(frow('Image',btn(t.img?'Change…':'Choose…',()=>ip.click()),t.img?btn('Remove',()=>{ t.img=null; send({img:null}); requestRender(); build(); }):el('span'),ip));
+    box.append(el('h4',{text:'HP display'}));
+    const pub=el('select',{title:'What the other players see of this token’s HP'}); for(const [v,n] of [['','Hidden'],['bar','Bar only'],['num','Bar + numbers']]) pub.append(el('option',{value:v,text:n})); pub.value=t.hpPub||''; pub.onchange=()=>{t.hpPub=pub.value;send({hpPub:pub.value});};
+    box.append(frow('Others see',pub));
+    const hs=el('select',{title:'How HP bars are drawn on your screen'}); for(const [v,n] of [['','GM default'],['inside','Inside the token'],['ring','Around the token (ring)'],['top','Above the token'],['bottom','Below the token']]) hs.append(el('option',{value:v,text:n})); hs.value=(P.hpPref&&P.hpPref.hpStyle)||'';
+    const hn=el('select',{title:'Size of the HP numbers on your screen'}); for(const [v,n] of [['','GM default'],['S','Small'],['M','Medium'],['L','Large'],['XL','Extra large']]) hn.append(el('option',{value:v,text:n})); hn.value=(P.hpPref&&P.hpPref.hpNumSize)||'';
+    const sv=()=>{ const o={}; if(hs.value) o.hpStyle=hs.value; if(hn.value) o.hpNumSize=hn.value; P.hpPref=Object.keys(o).length?o:null; lsSet('vtt-phpref',JSON.stringify(o)); requestRender(); };
+    hs.onchange=sv; hn.onchange=sv;
+    box.append(frow('My bar',hs),frow('My numbers',hn),el('div',{class:'pnote',style:'color:var(--muted)',text:'“My bar / numbers” only change how you see HP on your own screen.'}));
     box.append(el('h4',{text:'Conditions'}));
     const wrap=el('div',{class:'conds'});
     for(const c of CONDS){
@@ -1573,6 +1628,43 @@ function openPEdit(t,e){
   const r=box.getBoundingClientRect();
   box.style.left=clamp(e.clientX+8,4,Math.max(4,innerWidth-r.width-6))+'px'; box.style.top=clamp(e.clientY-10,4,Math.max(4,innerHeight-r.height-6))+'px';
 }
+function closePFx(){ if(pfx){ pfx.remove(); pfx=null; } }
+function openPFx(){
+  closePFx(); if(!P.scene||!P.me) return;
+  const box=el('div',{id:'pfx'}); pfx=box;
+  box.addEventListener('pointerdown',ev=>ev.stopPropagation()); box.addEventListener('contextmenu',ev=>ev.preventDefault());
+  const hd=el('div',{class:'ph2',title:'Drag to move this box'},el('b',{text:'⠿ Effects'}),el('span',{class:'sp'}),el('button',{text:'✖',onclick:()=>{closePFx();updatePTools();}}));
+  hd.onpointerdown=ev=>{
+    if(ev.target.tagName==='BUTTON') return; ev.preventDefault(); hd.setPointerCapture(ev.pointerId);
+    const r0=box.getBoundingClientRect(), ox=ev.clientX-r0.left, oy=ev.clientY-r0.top;
+    hd.onpointermove=m=>{ const r=box.getBoundingClientRect(); box.style.left=clamp(m.clientX-ox,0,Math.max(0,innerWidth-r.width))+'px'; box.style.top=clamp(m.clientY-oy,0,Math.max(0,innerHeight-Math.min(r.height,60)))+'px'; };
+    hd.onpointerup=()=>{ hd.onpointermove=null; hd.onpointerup=null; };
+  };
+  box.append(hd);
+  const own=pOwn(), from=el('select',{title:'Where the effect starts'});
+  from.append(el('option',{value:'',text:'Centre of my view'})); for(const t of own) from.append(el('option',{value:t.id,text:'From '+(t.name||'my token')}));
+  if(own.length) from.value=P.fxFrom&&own.some(t=>t.id===P.fxFrom)?P.fxFrom:own[0].id; from.onchange=()=>{P.fxFrom=from.value;};
+  P.fxFrom=from.value;
+  box.append(el('div',{class:'row'},el('label',{text:'Start'}),from));
+  const place=opt=>{
+    const g=P.scene.grid.size, t=own.find(x=>x.id===from.value); let c,fromTok=false;
+    if(t){ const r=t.size*g/2; c={x:t.x+r,y:t.y+r}; fromTok=true; } else { const v=pview(), r=cv.getBoundingClientRect(); c={x:(r.width/2-v.x)/v.s,y:(r.height/2-v.y)/v.s}; }
+    sendNet({type:'tpl',o:{shape:opt.shape,len:opt.len,wid:opt.wid||5,name:opt.name||'',color:opt.color||TPL_COLORS[opt.shape],x:c.x,y:c.y,fromTok}});
+  };
+  const mk=(shape,label,opt,tt)=>el('button',{class:'fxb',title:tt||label,onclick:()=>place(opt)},tplIcon(shape,opt.color||TPL_COLORS[shape],16),label);
+  const groups=[['Circle / sphere (radius)','circle',[5,10,15,20,30,40].map(n=>({len:n}))],['Cone (length)','cone',[15,30,60].map(n=>({len:n}))],['Cube (side)','cube',[5,10,15,20,30].map(n=>({len:n}))],['Line (length × width)','line',[{len:30,wid:5},{len:60,wid:5},{len:100,wid:5},{len:60,wid:10}]]];
+  for(const [title,shape,items] of groups){ const row=el('div',{class:'fxrow'}); for(const it of items) row.append(mk(shape,shape==='line'?it.len+'×'+it.wid:String(it.len),{shape,len:it.len,wid:it.wid},title+': '+it.len+' ft')); box.append(el('h4',{text:title}),row); }
+  const spells=[['Fireball','circle',20,0,'#e0501e'],['Lightning Bolt','line',100,5,'#3c8fe0'],['Burning Hands','cone',15,0,'#e0801e'],['Thunderwave','cube',15,0,'#8a6ad8'],['Cone of Cold','cone',60,0,'#5ac8e8'],['Cloudkill','circle',20,0,'#6aa83a'],['Darkness','circle',15,0,'#555555'],['Fog Cloud','circle',20,0,'#b8c4d0'],['Web','cube',20,0,'#cfcfcf'],['Spirit Guardians','circle',15,0,'#e8d060'],['Moonbeam','circle',5,0,'#c8d8ff'],['Sleep','circle',20,0,'#7a8ad8']];
+  const sr=el('div',{class:'fxrow'}); for(const [name,shape,len,wid,color] of spells) sr.append(mk(shape,name,{shape,len,wid:wid||5,name,color},name+' – '+len+' ft '+shape));
+  box.append(el('h4',{text:'Common spells (5e)'}),sr);
+  const sh=el('select'); for(const [v,n] of [['circle','Circle'],['cone','Cone'],['cube','Cube'],['line','Line']]) sh.append(el('option',{value:v,text:n}));
+  const len=el('input',{type:'number',value:20,min:5,step:5}), wid=el('input',{type:'number',value:5,min:1,step:5}), col=el('input',{type:'color',value:TPL_COLORS.circle}), nm=el('input',{type:'text',placeholder:'Label (optional)',maxlength:40});
+  sh.onchange=()=>{col.value=TPL_COLORS[sh.value];};
+  box.append(el('h4',{text:'Custom'}),el('div',{class:'row'},el('label',{text:'Shape'}),sh,col),el('div',{class:'row'},el('label',{text:'Size (ft)'}),len,'×',wid),el('div',{class:'row'},nm,btn('Place',()=>place({shape:sh.value,len:parseFloat(len.value)||20,wid:parseFloat(wid.value)||5,name:nm.value.trim(),color:col.value}))));
+  box.append(el('div',{class:'pnote',style:'margin-top:6px;color:var(--muted)',text:'Your effect is selected when placed: drag the square at the tip to aim / resize (Shift snaps the angle), drag inside to move, right-click for options, Delete removes it.'}));
+  document.body.append(box);
+  const r=box.getBoundingClientRect(); box.style.left=Math.max(4,innerWidth-r.width-12)+'px'; box.style.top='64px';
+}
 function pResizeTo(d,p,v){
   const o=d.o, o0=d.o0, a=d.anchor, c0=d.corner;
   let sx=(p.x-a.x)/((c0.x-a.x)||1), sy=(p.y-a.y)/((c0.y-a.y)||1); sx=Math.max(0.05,sx); sy=Math.max(0.05,sy);
@@ -1593,7 +1685,7 @@ function setupRemoteInput(){
     if(typing) return;
     if((e.ctrlKey||e.metaKey)&&(e.key==='z'||e.key==='Z')){ e.preventDefault(); sendNet({type:e.shiftKey?'redo':'undo'}); }
     else if((e.ctrlKey||e.metaKey)&&(e.key==='y'||e.key==='Y')){ e.preventDefault(); sendNet({type:'redo'}); }
-    else if((e.key==='Delete'||e.key==='Backspace')&&selObjP()){ const o=selObjP(); P.scene.objects=P.scene.objects.filter(x=>x!==o); P.sel=null; sendNet({type:'erase',id:o.id}); requestRender(); }
+    else if((e.key==='Delete'||e.key==='Backspace')&&(selObjP()||selTplP())){ const o=selObjP()||selTplP(); P.scene.objects=P.scene.objects.filter(x=>x!==o); P.sel=null; sendNet({type:'erase',id:o.id}); requestRender(); }
   });
   window.addEventListener('keyup',e=>{ if(e.code==='Space') pSpace=false; });
   cv.addEventListener('pointerdown',e=>{
@@ -1604,6 +1696,8 @@ function setupRemoteInput(){
     if(e.button===1||pSpace){ pdrag={t:'pan',sx:e.clientX,sy:e.clientY,vx:v.x,vy:v.y,moved:true}; return; }
     if(e.altKey||ptool==='ping'){ if(P.me.ping!==false) sendNet({type:'ping',x:p.x,y:p.y}); return; }
     if(ptool==='move'){
+      const stp=selTplP();
+      if(stp&&P.me.draw!==false){ const geo=tplGeom(stp,g,P.scene.ft); if(Math.hypot(p.x-geo.tip.x,p.y-geo.tip.y)<=12/v.s){ pdrag={t:'taim',o:stp,o0:JSON.parse(JSON.stringify(stp)),moved:false}; return; } }
       const so=selObjP();
       if(so){
         const b=objBox(so,g), cs=pCorners(b), hs=9/v.s;
@@ -1618,6 +1712,10 @@ function setupRemoteInput(){
       }
       const dl=pOwnDraw(), dobj=dl.slice().reverse().find(o=>hitObj(o,p,g,tol));
       if(dobj&&P.me.draw!==false){ P.sel=dobj.id; pdrag={t:'dmove',o:dobj,o0:JSON.parse(JSON.stringify(dobj)),start:p,moved:false}; requestRender(); return; }
+      if(P.me.draw!==false){
+        const tp=pOwnTpl().reverse().find(o=>hitObj(o,p,g,tol)||tplInside(o,p,g,P.scene.ft));
+        if(tp&&(P.sel===tp.id||hitObj(tp,p,g,tol))){ P.sel=tp.id; pdrag={t:'tmove',o:tp,o0:JSON.parse(JSON.stringify(tp)),start:p,moved:false}; requestRender(); return; }
+      }
       P.sel=null; requestRender();
       pdrag={t:'pan',sx:e.clientX,sy:e.clientY,vx:v.x,vy:v.y,click:p,moved:false}; return;
     }
@@ -1645,6 +1743,12 @@ function setupRemoteInput(){
       const dx=p.x-d.start.x, dy=p.y-d.start.y; if(!d.moved&&Math.hypot(dx,dy)*pview().s<3) return; d.moved=true;
       if(d.o.kind==='text'){ d.o.x=d.o0.x+dx; d.o.y=d.o0.y+dy; } else d.o.pts=d.o0.pts.map(q=>[q[0]+dx,q[1]+dy]);
       requestRender();
+    } else if(d.t==='tmove'){
+      const dx=p.x-d.start.x, dy=p.y-d.start.y; if(!d.moved&&Math.hypot(dx,dy)*pview().s<3) return; d.moved=true;
+      d.o.x=d.o0.x+dx; d.o.y=d.o0.y+dy; requestRender();
+    } else if(d.t==='taim'){
+      d.moved=true; const o=d.o, k=g/P.scene.ft; let a=Math.atan2(p.y-o.y,p.x-o.x)*180/Math.PI; if(e.shiftKey) a=Math.round(a/15)*15; if(o.shape!=='circle'&&o.shape!=='cube') o.rot=(a+360)%360; else if(o.shape==='cube') o.rot=(a+360)%360;
+      o.len=Math.max(5,Math.round(Math.hypot(p.x-o.x,p.y-o.y)/k/5)*5); requestRender();
     } else if(d.t==='rsz'){ d.moved=true; pResizeTo(d,p,pview()); requestRender(); }
     else if(d.t==='meas'){ P.ruler={a:d.a,b:p,txt:pRulerTxt(d.a,p)}; requestRender(); }
     else if(d.t==='erase'){ pEraseAt(p); }
@@ -1660,6 +1764,10 @@ function setupRemoteInput(){
       if(d.moved){ const q={x:d.o.x,y:d.o.y}; sendNet({type:'move',id:d.o.id,x:q.x,y:q.y,start:d.start}); sendNet({type:'moveEnd',id:d.o.id}); P.ruler=null; P.localRuler=false; }
     } else if(d.t==='dmove'){
       if(d.moved) sendNet({type:'edit',id:d.o.id,set:d.o.kind==='text'?{x:d.o.x,y:d.o.y}:{pts:d.o.pts}});
+    } else if(d.t==='tmove'){
+      if(d.moved) sendNet({type:'edit',id:d.o.id,set:{x:d.o.x,y:d.o.y}});
+    } else if(d.t==='taim'){
+      if(d.moved) sendNet({type:'edit',id:d.o.id,set:{rot:d.o.rot,len:d.o.len}});
     } else if(d.t==='rsz'){
       if(d.moved) sendNet({type:'edit',id:d.o.id,set:d.o.kind==='text'?{x:d.o.x,y:d.o.y,fs:d.o.fs}:{pts:d.o.pts}});
     } else if(d.t==='text'){
@@ -1668,14 +1776,15 @@ function setupRemoteInput(){
       const p=pMap(e), g=P.scene.grid.size, tol=8/pview().s;
       const t=pOwn().reverse().find(o=>hitObj(o,p,g,tol));
       if(t){ openPEdit(t,e); return; }
-      const dobj=pOwnDraw().reverse().find(o=>hitObj(o,p,g,tol));
+      const dobj=pOwnDraw().reverse().find(o=>hitObj(o,p,g,tol))||pOwnTpl().reverse().find(o=>hitObj(o,p,g,tol)||tplInside(o,p,g,P.scene.ft));
       if(dobj&&P.me.draw!==false){ P.sel=dobj.id; requestRender(); drawMenu(dobj,e); }
     } else if(d.t==='pan'&&d.click&&!d.moved){
       const p=d.click, g=P.scene.grid.size, tol=8/pview().s, objs=P.scene.objects.slice().reverse();
       const door=objs.find(o=>o.kind==='prop'&&o.door&&!o.open&&hitObj(o,p,g,tol));
       if(door){ sendNet({type:'doorAsk',id:door.id}); pmsg('Asked the GM to open it…'); return; }
       const tk=objs.find(o=>o.kind==='token'&&!(o.owners||[]).includes(P.me.pid)&&hitObj(o,p,g,tol));
-      if(tk) showClaim(tk);
+      if(tk){ showClaim(tk); return; }
+      const tp=P.me.draw!==false&&pOwnTpl().reverse().find(o=>tplInside(o,p,g,P.scene.ft)); if(tp){ P.sel=tp.id; requestRender(); }
     } else if(d.t==='shape'){
       const o=d.o, a=o.pts[0], b=o.pts[o.pts.length-1];
       const ok=o.shape==='pen'?o.pts.length>1:Math.hypot(b[0]-a[0],b[1]-a[1])*pview().s>3;
@@ -1712,7 +1821,7 @@ function pConnect(room){
 async function initRemote(){
   const q=new URLSearchParams(location.search), room0=(q.get('join')||'').trim();
   P.pid=lsGet('vtt-pid')||('p'+uid()+uid()); lsSet('vtt-pid',P.pid);
-  P.pname=lsGet('vtt-pname')||''; P.dragRuler=lsGet('vtt-pdr')!=='0'; P.hpOn=lsGet('vtt-php')!=='0'; P.dopt={color:'',width:4,fill:false}; try{ P.tb=JSON.parse(lsGet('vtt-ptb')||'{}')||{}; }catch(e){ P.tb={}; }
+  P.pname=lsGet('vtt-pname')||''; P.dragRuler=lsGet('vtt-pdr')!=='0'; P.hpOn=lsGet('vtt-php')!=='0'; try{ const hp0=JSON.parse(lsGet('vtt-phpref')||'{}'); P.hpPref=(hp0&&(hp0.hpStyle||hp0.hpNumSize))?hp0:null; }catch(e){ P.hpPref=null; } P.dopt={color:'',width:4,fill:false}; try{ P.tb=JSON.parse(lsGet('vtt-ptb')||'{}')||{}; }catch(e){ P.tb={}; }
   $('pjName').value=P.pname; $('pjRoom').value=room0||lsGet('vtt-proom')||'';
   const go=async()=>{
     const name=$('pjName').value.trim(), room=$('pjRoom').value.trim();
@@ -1735,11 +1844,12 @@ function onGmMsg(m){
   } else if(m.type==='asset'){ P.assets[m.id]=m.data; requestRender(); }
   else if(m.type==='you'){ P.me={pid:m.pid,name:m.name,color:m.color,lock:!!m.lock,draw:m.draw!==false,ping:m.ping!==false}; updatePTools(); requestRender(); }
   else if(m.type==='msg'){ pmsg(m.text); }
+  else if(m.type==='sel'){ P.sel=m.id; ptool='move'; updatePTools(); requestRender(); pmsg('Drag the square at the tip to aim / resize, drag inside to move'); }
   else if(m.type==='objs'&&P.scene){
     for(const u of m.list){
       const t=P.scene.objects.find(o=>o.id===u.id); if(!t) continue;
       if(pdrag&&pdrag.t==='tok'&&pdrag.o.id===u.id) continue;
-      for(const k of ['x','y','pts','w','h','rot','len','wid']) if(u[k]!==undefined) t[k]=u[k];
+      if(pdrag&&(pdrag.t==='tmove'||pdrag.t==='taim')&&pdrag.o.id===u.id) continue; for(const k of ['x','y','pts','w','h','rot','len','wid']) if(u[k]!==undefined) t[k]=u[k];
     }
     requestRender();
   } else if(m.type==='init'){ P.init=m; renderPInit(); requestRender(); }
@@ -1750,6 +1860,8 @@ function renderPInit(){
   const h=$('pinit'), m=P.init; if(!h) return;
   if(!m||!m.show||!m.list.length){h.style.display='none';return;}
   h.innerHTML=''; h.append(el('div',{class:'ph',text:'⚔ Round '+m.round}));
+  const ce=m.list.find(e=>e.id===m.turn), mine=ce&&ce.tid&&P.scene&&P.me&&P.scene.objects.some(o=>o.id===ce.tid&&(o.owners||[]).includes(P.me.pid));
+  if(mine) h.append(el('div',{class:'ph',style:'color:#ffe08a',text:'★ Your turn!'}));
   for(const e of m.list) h.append(el('div',{class:'pr'+(e.id===m.turn?' cur':'')},el('span',{text:e.name||'?'}),el('span',{text:e.init===''?'':String(e.init)})));
   h.style.display='block';
 }
