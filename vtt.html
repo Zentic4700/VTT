@@ -239,8 +239,8 @@ body.remote #pmsg.show{display:block}
 #ptools .dopt input[type=color]{width:28px;height:24px;padding:0;border:1px solid #6b5a3a;background:transparent}
 #ptools .dopt select{background:#1b1713;color:#e8dcc0;border:1px solid #6b5a3a;border-radius:4px;font-size:13px}
 #ptext{position:absolute;z-index:90;background:rgba(20,17,13,.78);border:1px dashed #c9a24a;border-radius:3px;font-family:Lora,serif;font-weight:600;padding:0 4px;min-width:150px;outline:none}
-#pedit{position:absolute;z-index:95;width:290px;max-height:88%;overflow-y:auto;background:var(--panel);color:var(--ink);border:2px solid var(--ink);box-shadow:2px 3px 0 rgba(0,0,0,.35);border-radius:6px;padding:8px 10px;font-size:13px}
-#pedit .ph2{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+#pedit{position:fixed;z-index:95;width:290px;max-height:calc(100vh - 12px);overflow-y:auto;background:var(--panel);color:var(--ink);border:2px solid var(--ink);box-shadow:2px 3px 0 rgba(0,0,0,.35);border-radius:6px;padding:8px 10px;font-size:13px}
+#pedit .ph2{cursor:move;user-select:none;touch-action:none;display:flex;align-items:center;gap:6px;margin-bottom:4px}
 #pedit .ph2 .sp{flex:1}
 #pedit h4{margin:8px 0 2px;font:600 13px Cinzel,serif;color:var(--gold)}
 #pedit .row{display:flex;align-items:center;gap:5px;margin:4px 0}
@@ -428,7 +428,7 @@ body.remote #pmsg.show{display:block}
 <script>
 (()=>{
 'use strict';
-const VERSION='v0.28';
+const VERSION='v0.29';
 const IS_PLAYER=new URLSearchParams(location.search).get('view')==='player';
 document.body.classList.add(IS_PLAYER?'player':'gm');
 const $=id=>document.getElementById(id);
@@ -1500,7 +1500,14 @@ function openPEdit(t,e){
   const send=set=>sendNet({type:'edit',id:t.id,set});
   const build=()=>{
     box.innerHTML='';
-    box.append(el('div',{class:'ph2'},el('b',{text:'Your token'}),el('span',{class:'sp'}),btn('✖',closePEdit)));
+    const hd=el('div',{class:'ph2',title:'Drag to move this box'},el('b',{text:'⠿ Your token'}),el('span',{class:'sp'}),btn('✖',closePEdit));
+    hd.onpointerdown=ev=>{
+      if(ev.target.tagName==='BUTTON') return; ev.preventDefault(); hd.setPointerCapture(ev.pointerId);
+      const r0=box.getBoundingClientRect(), ox=ev.clientX-r0.left, oy=ev.clientY-r0.top;
+      hd.onpointermove=m=>{ const r=box.getBoundingClientRect(); box.style.left=clamp(m.clientX-ox,0,Math.max(0,innerWidth-r.width))+'px'; box.style.top=clamp(m.clientY-oy,0,Math.max(0,innerHeight-Math.min(r.height,60)))+'px'; };
+      hd.onpointerup=()=>{ hd.onpointermove=null; hd.onpointerup=null; };
+    };
+    box.append(hd);
     const nm=el('input',{type:'text',value:t.name||'',maxlength:40}); nm.onchange=()=>{t.name=nm.value;send({name:nm.value});};
     box.append(frow('Name',nm));
     const hp=el('input',{type:'number',value:t.hp||0,min:0}), mh=el('input',{type:'number',value:t.maxHp||0,min:0});
@@ -1535,9 +1542,9 @@ function openPEdit(t,e){
       box.append(frow('Colour',ab(el('input',{type:'color',value:a.color}),'color'),ab(el('input',{type:'range',min:0.1,max:0.9,step:0.05,value:a.op}),'op',v=>parseFloat(v))));
     }
   };
-  build(); $('stage').append(box);
-  const sr=$('stage').getBoundingClientRect(), r=box.getBoundingClientRect();
-  box.style.left=clamp(e.clientX-sr.left+8,4,Math.max(4,sr.width-r.width-6))+'px'; box.style.top=clamp(e.clientY-sr.top-10,4,Math.max(4,sr.height-r.height-6))+'px';
+  build(); document.body.append(box);
+  const r=box.getBoundingClientRect();
+  box.style.left=clamp(e.clientX+8,4,Math.max(4,innerWidth-r.width-6))+'px'; box.style.top=clamp(e.clientY-10,4,Math.max(4,innerHeight-r.height-6))+'px';
 }
 function pResizeTo(d,p,v){
   const o=d.o, o0=d.o0, a=d.anchor, c0=d.corner;
