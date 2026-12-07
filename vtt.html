@@ -403,6 +403,7 @@ body.remote #pmsg.show{display:block}
     <span>Color</span><input type="color" id="dColor" value="#c0392b">
     <span>Width</span><select id="dWidth"><option value="2">2</option><option value="4" selected>4</option><option value="8">8</option><option value="14">14</option><option value="24">24</option></select>
     <label><input type="checkbox" id="dFill"> Fill</label>
+    <label title="Line, rectangle and ellipse snap to grid intersections"><input type="checkbox" id="dSnap" checked> Snap</label>
     <span id="dLayerNote" style="opacity:.7"></span>
   </div>
   </div>
@@ -435,7 +436,7 @@ body.remote #pmsg.show{display:block}
 <script>
 (()=>{
 'use strict';
-const VERSION='v0.31';
+const VERSION='v0.32';
 const IS_PLAYER=new URLSearchParams(location.search).get('view')==='player';
 document.body.classList.add(IS_PLAYER?'player':'gm');
 const $=id=>document.getElementById(id);
@@ -493,7 +494,8 @@ let rcDown=null, tool='select', selIds=[], drag=null, measure=null, spaceDown=fa
 let playerWin=null;
 const sent=new Set();
 const pings=[];
-const drawOpts={color:'#c0392b',width:4,fill:false};
+const drawOpts={color:'#c0392b',width:4,fill:false,snap:true};
+const dSn=p=>drawOpts.snap?snapGridPt(p):p;
 
 function newScene(name){
   return {id:uid(),name,group:'',thumb:null,map:null,mapW:2800,mapH:1960,
@@ -1427,6 +1429,7 @@ function pmsg(t){ const h=$('pmsg'); h.textContent=t; h.classList.add('show'); c
 function sendNet(m){ m.vtt=1; if(P.conn&&P.conn.open){ try{P.conn.send(m);}catch(e){} } }
 const pOwn=()=>P.scene&&P.me?P.scene.objects.filter(o=>o.kind==='token'&&(o.owners||[]).includes(P.me.pid)):[];
 function pRulerTxt(a,b){ const sc=P.scene,g=sc.grid.size,sx=Math.round(Math.abs(b.x-a.x)/g),sy=Math.round(Math.abs(b.y-a.y)/g),sq=Math.max(sx,sy); return sq+' sq · '+(sq*sc.ft)+' ft'; }
+function pSnap(p){ if(!P.dopt.snap) return p; const g=P.scene.grid, st=g.size; return {x:g.ox+Math.round((p.x-g.ox)/st)*st,y:g.oy+Math.round((p.y-g.oy)/st)*st}; }
 function pMap(e){ const r=cv.getBoundingClientRect(),v=pview(); return {x:(e.clientX-r.left-v.x)/v.s,y:(e.clientY-r.top-v.y)/v.s}; }
 function saveTb(){ lsSet('vtt-ptb',JSON.stringify(P.tb||{})); }
 function applyTb(){
@@ -1474,6 +1477,7 @@ function updatePTools(){
         d.append(w);
         if(ptool==='rect'||ptool==='ellipse'){ const f=el('input',{type:'checkbox',checked:!!P.dopt.fill}); f.onchange=()=>{P.dopt.fill=f.checked;}; d.append(el('label',{},f,' Fill')); }
       }
+      if(['line','rect','ellipse'].includes(ptool)){ const sn=el('input',{type:'checkbox',checked:!!P.dopt.snap}); sn.onchange=()=>{P.dopt.snap=sn.checked;}; d.append(el('label',{title:'Snap to grid intersections'},sn,' Snap')); }
       h.append(d);
     }
     h.append(sep(),el('button',{title:'Undo your last drawing / text change (Ctrl+Z)',text:'↶',onclick:()=>sendNet({type:'undo'})}),el('button',{title:'Redo (Ctrl+Y)',text:'↷',onclick:()=>sendNet({type:'redo'})}));
@@ -1722,7 +1726,8 @@ function setupRemoteInput(){
     if(ptool==='measure'){ pdrag={t:'meas',a:p}; P.localRuler=true; P.ruler={a:p,b:p,txt:''}; requestRender(); return; }
     if(ptool==='erase'){ pdrag={t:'erase'}; pEraseAt(p); return; }
     if(ptool==='text'){ pdrag={t:'text',p}; return; }
-    pdrag={t:'shape',o:{shape:ptool,pts:ptool==='pen'?[[p.x,p.y]]:[[p.x,p.y],[p.x,p.y]]}};
+    const sp0=ptool==='pen'?p:pSnap(p);
+    pdrag={t:'shape',o:{shape:ptool,pts:ptool==='pen'?[[p.x,p.y]]:[[sp0.x,sp0.y],[sp0.x,sp0.y]]}};
   });
   cv.addEventListener('pointermove',e=>{
     if(!P.remote||!pdrag||!P.scene) return;
@@ -1745,7 +1750,9 @@ function setupRemoteInput(){
       requestRender();
     } else if(d.t==='tmove'){
       const dx=p.x-d.start.x, dy=p.y-d.start.y; if(!d.moved&&Math.hypot(dx,dy)*pview().s<3) return; d.moved=true;
-      d.o.x=d.o0.x+dx; d.o.y=d.o0.y+dy; requestRender();
+      d.o.x=d.o0.x+dx; d.o.y=d.o0.y+dy;
+      if(P.dragRuler){ const a={x:d.o0.x,y:d.o0.y}, b={x:d.o.x,y:d.o.y}; P.localRuler=true; P.ruler={a,b,txt:pRulerTxt(a,b)}; }
+      requestRender();
     } else if(d.t==='taim'){
       d.moved=true; const o=d.o, k=g/P.scene.ft; let a=Math.atan2(p.y-o.y,p.x-o.x)*180/Math.PI; if(e.shiftKey) a=Math.round(a/15)*15; if(o.shape!=='circle'&&o.shape!=='cube') o.rot=(a+360)%360; else if(o.shape==='cube') o.rot=(a+360)%360;
       o.len=Math.max(5,Math.round(Math.hypot(p.x-o.x,p.y-o.y)/k/5)*5); requestRender();
@@ -1753,7 +1760,7 @@ function setupRemoteInput(){
     else if(d.t==='meas'){ P.ruler={a:d.a,b:p,txt:pRulerTxt(d.a,p)}; requestRender(); }
     else if(d.t==='erase'){ pEraseAt(p); }
     else if(d.t==='shape'){
-      const o=d.o; if(o.shape==='pen'){ const l=o.pts[o.pts.length-1]; if(Math.hypot(p.x-l[0],p.y-l[1])*pview().s>2) o.pts.push([p.x,p.y]); } else o.pts[1]=[p.x,p.y];
+      const o=d.o; if(o.shape==='pen'){ const l=o.pts[o.pts.length-1]; if(Math.hypot(p.x-l[0],p.y-l[1])*pview().s>2) o.pts.push([p.x,p.y]); } else{ const q=pSnap(p); o.pts[1]=[q.x,q.y]; }
       requestRender();
     }
   });
@@ -1765,7 +1772,7 @@ function setupRemoteInput(){
     } else if(d.t==='dmove'){
       if(d.moved) sendNet({type:'edit',id:d.o.id,set:d.o.kind==='text'?{x:d.o.x,y:d.o.y}:{pts:d.o.pts}});
     } else if(d.t==='tmove'){
-      if(d.moved) sendNet({type:'edit',id:d.o.id,set:{x:d.o.x,y:d.o.y}});
+      if(d.moved){ sendNet({type:'edit',id:d.o.id,set:{x:d.o.x,y:d.o.y}}); if(P.localRuler&&!(pdrag&&pdrag.t==='meas')){ P.ruler=null; P.localRuler=false; } }
     } else if(d.t==='taim'){
       if(d.moved) sendNet({type:'edit',id:d.o.id,set:{rot:d.o.rot,len:d.o.len}});
     } else if(d.t==='rsz'){
@@ -1821,7 +1828,7 @@ function pConnect(room){
 async function initRemote(){
   const q=new URLSearchParams(location.search), room0=(q.get('join')||'').trim();
   P.pid=lsGet('vtt-pid')||('p'+uid()+uid()); lsSet('vtt-pid',P.pid);
-  P.pname=lsGet('vtt-pname')||''; P.dragRuler=lsGet('vtt-pdr')!=='0'; P.hpOn=lsGet('vtt-php')!=='0'; try{ const hp0=JSON.parse(lsGet('vtt-phpref')||'{}'); P.hpPref=(hp0&&(hp0.hpStyle||hp0.hpNumSize))?hp0:null; }catch(e){ P.hpPref=null; } P.dopt={color:'',width:4,fill:false}; try{ P.tb=JSON.parse(lsGet('vtt-ptb')||'{}')||{}; }catch(e){ P.tb={}; }
+  P.pname=lsGet('vtt-pname')||''; P.dragRuler=lsGet('vtt-pdr')!=='0'; P.hpOn=lsGet('vtt-php')!=='0'; try{ const hp0=JSON.parse(lsGet('vtt-phpref')||'{}'); P.hpPref=(hp0&&(hp0.hpStyle||hp0.hpNumSize))?hp0:null; }catch(e){ P.hpPref=null; } P.dopt={color:'',width:4,fill:false,snap:true}; try{ P.tb=JSON.parse(lsGet('vtt-ptb')||'{}')||{}; }catch(e){ P.tb={}; }
   $('pjName').value=P.pname; $('pjRoom').value=room0||lsGet('vtt-proom')||'';
   const go=async()=>{
     const name=$('pjName').value.trim(), room=$('pjRoom').value.trim();
@@ -2018,6 +2025,7 @@ function snapTok(t,x,y){
   return {x:g.ox+Math.round((x-g.ox)/st)*st,y:g.oy+Math.round((y-g.oy)/st)*st};
 }
 function snapPt(p){const g=cur().grid;if(!g.snap)return p;return {x:g.ox+Math.round((p.x-g.ox)/g.size)*g.size,y:g.oy+Math.round((p.y-g.oy)/g.size)*g.size};}
+function snapGridPt(p){const g=cur().grid;return {x:g.ox+Math.round((p.x-g.ox)/g.size)*g.size,y:g.oy+Math.round((p.y-g.oy)/g.size)*g.size};}
 function snapCenter(p){const g=cur().grid;if(!g.snap)return p;return {x:g.ox+(Math.floor((p.x-g.ox)/g.size)+0.5)*g.size,y:g.oy+(Math.floor((p.y-g.oy)/g.size)+0.5)*g.size};}
 function fitGM(){view=fitViewFor(cur());requestRender();}
 function viewCenter(){const {W,H}=viewSize();return {x:(W/2-view.x)/view.s,y:(H/2-view.y)/view.s};}
@@ -3464,6 +3472,7 @@ async function initGM(){
   $('dColor').oninput=e=>{drawOpts.color=e.target.value;};
   $('dWidth').onchange=e=>{drawOpts.width=parseFloat(e.target.value);};
   $('dFill').onchange=e=>{drawOpts.fill=e.target.checked;};
+  $('dSnap').onchange=e=>{drawOpts.snap=e.target.checked;};
 
   // drag & drop onto the map
   const stage=$('stage');
@@ -3490,7 +3499,8 @@ async function initGM(){
   const startMove=(o,p,e)=>{
     const orig=new Map(); for(const s of selObjs()) orig.set(s.id,{x:s.x,y:s.y,pts:s.pts?s.pts.map(q=>q.slice()):null});
     const b0=objBox(o,cur().grid.size);
-    drag={type:'move',prim:o,start:p,orig,moved:false,shift:e.shiftKey,c0:{x:b0.x+b0.w/2,y:b0.y+b0.h/2},ghost:o.kind==='token'?o.size*cur().grid.size/2:Math.min(b0.w,b0.h)/2};
+    drag={type:'move',prim:o,start:p,orig,moved:false,shift:e.shiftKey,c0:{x:b0.x+b0.w/2,y:b0.y+b0.h/2},ghost:o.kind==='token'?o.size*cur().grid.size/2:o.kind==='template'?0:Math.min(b0.w,b0.h)/2};
+    if(o.kind==='template') drag.c0={x:o.x,y:o.y};
   };
   cv.addEventListener('pointerdown',e=>{
     cv.setPointerCapture(e.pointerId);
@@ -3535,7 +3545,7 @@ async function initGM(){
     } else if(tool==='pen'){
       drag={type:'shape',obj:normObj({kind:'draw',shape:'pen',pts:[[p.x,p.y]],color:drawOpts.color,width:drawOpts.width,layer:layerFor('draw')})};
     } else if(tool==='line'||tool==='rect'||tool==='ellipse'){
-      const a=tool==='line'?p:snapPt(p);
+      const a=dSn(p);
       drag={type:'shape',obj:normObj({kind:'draw',shape:tool,pts:[[a.x,a.y],[a.x,a.y]],color:drawOpts.color,width:drawOpts.width,fill:drawOpts.fill,layer:layerFor('draw')})};
     } else if(tool==='door'){
       const a=snapPt(p);
@@ -3577,8 +3587,8 @@ async function initGM(){
         moved.push(s);
       }
       sendObjs(moved);
-      if(S.ui.moveRuler&&(prim.kind==='token'||prim.kind==='prop')){
-        const b1=objBox(prim,g), c1={x:b1.x+b1.w/2,y:b1.y+b1.h/2};
+      if(S.ui.moveRuler&&(prim.kind==='token'||prim.kind==='prop'||prim.kind==='template')){
+        const b1=objBox(prim,g), c1=prim.kind==='template'?{x:prim.x,y:prim.y}:{x:b1.x+b1.w/2,y:b1.y+b1.h/2};
         drag.ruler={a:drag.c0,b:c1,ghost:drag.ghost}; pushRuler(drag.ruler,sc);
       }
       requestRender();
@@ -3614,7 +3624,7 @@ async function initGM(){
         if(Math.abs(dy)<Math.abs(dx)*0.18) dy=0; else if(Math.abs(dx)<Math.abs(dy)*0.18) dx=0;
         o.pts[1]=[a[0]+dx,a[1]+dy];
       }
-      else{const q=o.shape==='line'?p:snapPt(p);o.pts[1]=[q.x,q.y];}
+      else{const q=dSn(p);o.pts[1]=[q.x,q.y];}
       requestRender();
     }
   });
