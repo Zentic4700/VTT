@@ -207,6 +207,12 @@ body.player #stage{cursor:none}
 body.remote #stage{cursor:default}
 #ptools{display:none;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:80;gap:4px;align-items:center;background:rgba(39,33,26,.92);border:2px solid #c9a24a;border-radius:10px;padding:4px 6px;box-shadow:0 3px 12px rgba(0,0,0,.5);color:#e8dcc0;font-size:12px}
 body.remote #ptools{display:flex}
+#ptools{background:rgba(20,17,13,.88);border:1px solid #4a3d2b;border-radius:6px;padding:4px;gap:2px;flex-wrap:wrap;justify-content:center;max-width:94%;font-size:14px}
+#ptools button{padding:7px 12px;font-size:14px;border-radius:4px;border:1px solid transparent}
+#ptools button:hover{border-color:#6b5a3a}
+#ptools{left:0;right:0;transform:none;margin:0 auto;width:fit-content}
+#ptools .tsep{width:1px;background:#4a3d2b;margin:2px 4px}
+#ptools .pw{padding:0 10px 0 6px;font-size:14px}
 #ptools button{background:transparent;color:#e8dcc0;border:1px solid transparent;border-radius:6px;padding:4px 8px;font:inherit;font-size:13px;cursor:pointer}
 #ptools button:hover{border-color:#c9a24a}
 #ptools button.on{background:#c9a24a;color:#1b1713}
@@ -406,7 +412,7 @@ body.remote #pmsg.show{display:block}
 <script>
 (()=>{
 'use strict';
-const VERSION='v0.26';
+const VERSION='v0.27';
 const IS_PLAYER=new URLSearchParams(location.search).get('view')==='player';
 document.body.classList.add(IS_PLAYER?'player':'gm');
 const $=id=>document.getElementById(id);
@@ -475,7 +481,7 @@ function normObj(o){
   const k=o.kind||'token';
   const b={id:uid(),kind:k,layer:k==='token'?'token':'item',name:'',x:0,y:0,hidden:false,group:''};
   let d;
-  if(k==='token') d={size:1,color:'#8b2e2e',img:null,hp:0,maxHp:0,showName:true,conds:[],aura:null,owners:[]};
+  if(k==='token') d={size:1,color:'#8b2e2e',img:null,hp:0,maxHp:0,showName:true,conds:[],aura:null,owners:[],hpPub:''};
   else if(k==='prop') d={img:null,w:2,h:2,rot:0,op:1,showName:false,aura:null};
   else if(k==='draw') d={shape:'pen',pts:[],color:'#c0392b',width:4,fill:false};
   else if(k==='template') d={shape:'circle',len:20,wid:5,rot:0,color:'#d9531e',op:0.35,showName:true};
@@ -983,11 +989,18 @@ function drawToken(t,scene,assets,v,o){
   if(dead){ctx.globalAlpha=0.95;drawCondIcon('dead',cx,cy,d*0.3,'#fff');}
   ctx.restore();
   ctx.save(); if(t.hidden) ctx.globalAlpha=0.45;
-  if(o.gm && t.maxHp>0){
+  const mineHp=!!(o.hpOwn&&(t.owners||[]).includes(o.hpOwn));
+  if(t.maxHp>0&&(o.gm||mineHp||t.hpPub)){
     const bw=d*0.7,bh=Math.max(4/v.s,d*0.07),bx=cx-bw/2,by=cy+r*0.62;
     ctx.fillStyle='rgba(0,0,0,.7)'; ctx.fillRect(bx,by,bw,bh);
     const f=clamp(t.hp/t.maxHp,0,1);
     ctx.fillStyle=f>0.5?'#4f9a4f':f>0.25?'#c9a24a':'#b04040'; ctx.fillRect(bx,by,bw*f,bh);
+    if(!o.gm&&(mineHp||t.hpPub==='num')){
+      const fs=Math.max(10/v.s,d*0.2), tx=t.hp+'/'+t.maxHp; ctx.font='700 '+fs+'px Lora,serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      const tw=ctx.measureText(tx).width+fs*0.7, th=fs*1.35, bx2=cx+r*0.75-tw/2, by2=cy-r*0.95;
+      ctx.fillStyle='rgba(20,17,13,.9)'; ctx.fillRect(bx2,by2,tw,th); ctx.lineWidth=Math.max(1/v.s,fs*0.07); ctx.strokeStyle='#c9a24a'; ctx.strokeRect(bx2,by2,tw,th);
+      ctx.fillStyle='#f3ead3'; ctx.fillText(tx,bx2+tw/2,by2+th/2+fs*0.04);
+    }
   }
   const shown=conds.filter(k=>k!=='dead'&&CONDMAP[k]);
   if(shown.length){
@@ -1041,7 +1054,7 @@ function render(){
       ctx.fillText('Waiting for the GM…',W/2,H/2); return;
     }
     if(P.black){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);return;}
-    {const v=pview(); draw(P.scene,P.assets,v,{gm:false}); if(P.remote) drawPOverlay(v);}
+    {const v=pview(); draw(P.scene,P.assets,v,{gm:false,hpOwn:(P.remote&&P.hpOn&&P.me)?P.me.pid:null}); if(P.remote) drawPOverlay(v);}
   } else if(S){
     draw(cur(),S.assets,view,{gm:true,vis:{map:S.layers.map.vis,item:S.layers.item.vis,token:S.layers.token.vis,gm:S.layers.gm.vis}});
   }
@@ -1056,9 +1069,9 @@ function send(m){
   if(chan) chan.postMessage(m);
 }
 const pubObj=o=>o.hidden||o.layer==='gm'?false:true;
-function publicScene(sc){
+function publicScene(sc,pid){
   const {thumb,...rest}=sc;
-  return Object.assign(rest,{objects:sc.objects.filter(pubObj).map(o=>{const {hp,maxHp,stats,notes,trig,room,touch,twho,roomClose,links,linkClose,...r}=o;if(r.aura&&r.aura.pub===false)r.aura=null;return r;})});
+  return Object.assign(rest,{objects:sc.objects.filter(pubObj).map(o=>{const {hp,maxHp,stats,notes,trig,room,touch,twho,roomClose,links,linkClose,...r}=o;if(o.kind==='token'&&(o.hpPub||(pid&&(o.owners||[]).includes(pid)))){r.hp=hp;r.maxHp=maxHp;}if(r.aura&&r.aura.pub===false)r.aura=null;return r;})});
 }
 function sendFull(){
   if(!S) return;
@@ -1102,7 +1115,7 @@ function remoteSend(m,only){ for(const c of (only?[only]:NET.conns)) if(c.open&&
 function pushState(c,sc){
   const ids=[sc.map,...sc.objects.filter(pubObj).map(o=>o.img)].filter(Boolean);
   for(const id of ids) if(!c._sent.has(id)&&S.assets[id]){ c._sent.add(id); try{c.send({vtt:1,type:'asset',id,data:S.assets[id]});}catch(e){} }
-  try{ c.send({vtt:1,type:'state',scene:publicScene(sc),assets:{},black:S.blackout}); }catch(e){}
+  try{ c.send({vtt:1,type:'state',scene:publicScene(sc,c.pid),assets:{},black:S.blackout}); }catch(e){}
 }
 function youMsg(pl){ return {vtt:1,type:'you',pid:pl.id,name:pl.name,color:pl.color,lock:!!S.ui.plLock,draw:S.ui.plDraw!==false,ping:S.ui.plPing!==false}; }
 function sendYouAll(){ for(const c of NET.conns){ const pl=c.pid&&S.players.find(p=>p.id===c.pid); if(pl&&c.open) try{c.send(youMsg(pl));}catch(e){} } }
@@ -1260,15 +1273,23 @@ function pRulerTxt(a,b){ const sc=P.scene,g=sc.grid.size,sx=Math.round(Math.abs(
 function pMap(e){ const r=cv.getBoundingClientRect(),v=pview(); return {x:(e.clientX-r.left-v.x)/v.s,y:(e.clientY-r.top-v.y)/v.s}; }
 function updatePTools(){
   const h=$('ptools'); if(!h) return; h.innerHTML='';
-  const me=P.me||{name:'…',color:'#888'}, ok=P.netState==='on';
+  const me=P.me||{name:'…',color:'#888'}, ok=P.netState==='on', dr=me.draw!==false;
   h.append(el('span',{class:'pw'+(ok?' ok':''),title:ok?'Connected':'Reconnecting…'},el('i',{style:'background:'+me.color}),me.name+(ok?'':' (reconnecting…)')));
-  const T=[['move','✥','Move your tokens · drag empty space to pan · click a door to ask the GM to open it · click another token to ask for it'],['ping','◎','Ping (or Alt-click)'],['measure','📏','Measure distance'],['pen','✎','Draw freehand'],['line','╱','Draw a line'],['rect','▭','Draw a rectangle'],['ellipse','◯','Draw an ellipse'],['erase','⌫','Erase your own drawings']];
-  for(const [k,ic,tt] of T){
-    if(['pen','line','rect','ellipse','erase'].includes(k)&&P.me&&P.me.draw===false) continue;
-    if(k==='ping'&&P.me&&P.me.ping===false) continue;
-    const b=el('button',{class:ptool===k?'on':'',title:tt,text:ic}); b.onclick=()=>{ptool=k; if(P.localRuler){P.ruler=null;P.localRuler=false;} updatePTools(); requestRender();}; h.append(b);
+  const tb=(k,label,tt)=>{ const b=el('button',{class:ptool===k?'on':'',title:tt,text:label}); b.onclick=()=>{ptool=k; if(P.localRuler){P.ruler=null;P.localRuler=false;} updatePTools(); requestRender();}; return b; };
+  const sep=()=>el('span',{class:'tsep'});
+  h.append(tb('move','✥ Move','Move your tokens · drag empty space to pan · click a door to ask the GM to open it · click another token to ask for it'));
+  if(me.ping!==false) h.append(tb('ping','◎ Ping','Ping (or Alt-click with any tool)'));
+  h.append(tb('measure','⟷ Measure','Measure distance'));
+  const dr1=el('button',{class:P.dragRuler?'on':'',title:'Show the distance while you drag a token',text:'⇢ Drag ruler'});
+  dr1.onclick=()=>{ P.dragRuler=!P.dragRuler; lsSet('vtt-pdr',P.dragRuler?'1':'0'); if(!P.dragRuler&&P.localRuler&&!(pdrag&&pdrag.t==='meas')){P.ruler=null;P.localRuler=false;} updatePTools(); requestRender(); };
+  h.append(dr1);
+  const hp=el('button',{class:P.hpOn?'on':'',title:'Show the HP of the tokens you control',text:'♥ HP'});
+  hp.onclick=()=>{ P.hpOn=!P.hpOn; lsSet('vtt-php',P.hpOn?'1':'0'); updatePTools(); requestRender(); };
+  h.append(hp);
+  if(dr){
+    h.append(sep(),tb('pen','✎ Pen','Draw freehand'),tb('line','╱ Line','Draw a line'),tb('rect','▭ Rect','Draw a rectangle'),tb('ellipse','◯ Ellipse','Draw an ellipse'),tb('erase','⌫ Erase','Erase your own drawings'));
   }
-  h.append(el('button',{title:'Fit the whole map',text:'⤢',onclick:()=>{P.view=null;P.userView=false;requestRender();}}));
+  h.append(sep(),el('button',{title:'Fit the whole map',text:'⤢ Fit map',onclick:()=>{P.view=null;P.userView=false;requestRender();}}));
 }
 function drawPOverlay(v){
   const dpr=cv._dpr||1, g=P.scene.grid.size, me=P.me;
@@ -1336,7 +1357,7 @@ function setupRemoteInput(){
     if(d.t==='tok'){
       if(!d.moved&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<4) return; d.moved=true;
       const q=snapTok(d.o,p.x-d.off.x,p.y-d.off.y); d.o.x=q.x; d.o.y=q.y;
-      const h=d.o.size*g/2, c1={x:q.x+h,y:q.y+h}; P.localRuler=true; P.ruler={a:d.c0,b:c1,txt:pRulerTxt(d.c0,c1),ghost:h};
+      const h=d.o.size*g/2, c1={x:q.x+h,y:q.y+h}; if(P.dragRuler){ P.localRuler=true; P.ruler={a:d.c0,b:c1,txt:pRulerTxt(d.c0,c1),ghost:h}; }
       const now=performance.now(); if(now-d.last>60){ d.last=now; sendNet({type:'move',id:d.o.id,x:q.x,y:q.y,start:d.start}); d.start=false; }
       requestRender();
     } else if(d.t==='meas'){ P.ruler={a:d.a,b:p,txt:pRulerTxt(d.a,p)}; requestRender(); }
@@ -1393,7 +1414,7 @@ function pConnect(room){
 async function initRemote(){
   const q=new URLSearchParams(location.search), room0=(q.get('join')||'').trim();
   P.pid=lsGet('vtt-pid')||('p'+uid()+uid()); lsSet('vtt-pid',P.pid);
-  P.pname=lsGet('vtt-pname')||'';
+  P.pname=lsGet('vtt-pname')||''; P.dragRuler=lsGet('vtt-pdr')!=='0'; P.hpOn=lsGet('vtt-php')!=='0';
   $('pjName').value=P.pname; $('pjRoom').value=room0||lsGet('vtt-proom')||'';
   const go=async()=>{
     const name=$('pjName').value.trim(), room=$('pjRoom').value.trim();
@@ -1931,6 +1952,8 @@ function renderInspector(){
     bindIn(sz,o,'size',{evt:'change',parse:numParse,after:()=>{const p=snapTok(o,o.x,o.y);o.x=p.x;o.y=p.y;}});
     sec.append(frow('Size',sz,bindIn(el('input',{type:'color',value:o.color}),o,'color',{list:true})));
     sec.append(frow('HP',bindIn(el('input',{type:'number',value:o.hp}),o,'hp',{parse:v=>numParse(v)||0}),'/',bindIn(el('input',{type:'number',value:o.maxHp}),o,'maxHp',{parse:v=>numParse(v)||0})));
+    const hv=el('select',{title:'What the players see of this token’s HP. Players always see the HP of tokens they control.'}); for(const [k,n] of [['','Hidden'],['bar','Bar only'],['num','Bar + numbers']]) hv.append(el('option',{value:k,text:n})); hv.value=o.hpPub||'';
+    bindIn(hv,o,'hpPub',{evt:'change'}); sec.append(frow('Players see',hv,info('Hidden: players do not see this token’s HP. Bar only: a health bar without numbers (good for monsters). Bar + numbers: the exact HP. The players who control a token always see its HP.')));
     sec.append(frow('',el('label',{class:'tightl'},bindIn(el('input',{type:'checkbox',checked:o.showName}),o,'showName',{evt:'change'})),' Show name'));
     const fi=el('input',{type:'file',accept:'image/*',style:'display:none'});
     fi.onchange=async()=>{const f=fi.files[0];if(!f)return;try{const url=await tokenImage(f),id=uid();S.assets[id]=url;pushUndo();o.img=id;commit();renderObjList();}catch(e){hint('Could not read that image');}};
