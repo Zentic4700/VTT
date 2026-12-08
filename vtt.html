@@ -95,6 +95,7 @@ body.player:not(.remote) #zoomw{display:none}
 #left.collapsed{width:64px}
 #left.collapsed #lbody{display:none}
 .tabs #layersDock{display:none;flex-direction:column;gap:4px;padding:6px 3px 6px;margin-top:6px;border-top:1px solid var(--line)}
+.tabs #layersDock .dtitle{font:700 11px Cinzel,serif;color:var(--gold);text-align:center;letter-spacing:.5px}
 .tabs #layersDock .lg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:5px;overflow:hidden;background:var(--panel)}
 .tabs #layersDock button{display:block;width:50%;flex:none;border:none;border-left:none;border-radius:0;background:transparent;color:var(--ink);padding:3px 0;font-family:inherit;font-weight:400;font-size:11px}
 .tabs #layersDock button.lname{width:100%;font-family:Cinzel,serif;font-weight:700;font-size:10px;text-align:center;padding:4px 0}
@@ -105,23 +106,41 @@ body.player:not(.remote) #zoomw{display:none}
 .tabs #layersDock button.off{opacity:.4}
 .tabs #layersDock button.strict{width:100%;border:1px solid var(--line);border-radius:5px;background:var(--panel);font-size:10px;padding:4px 0}
 .tabs #layersDock button.strict.on{background:var(--gold);color:#14110d}
-#rollLog{border-bottom:1px solid var(--line);max-height:42%;overflow-y:auto;flex:none}
-#rollLog:empty{display:none}
-.rl-h{display:flex;align-items:center;gap:6px;padding:4px 8px;font:600 13px Cinzel,serif;color:var(--gold);cursor:pointer;user-select:none;position:sticky;top:0;background:var(--panel);z-index:1}
-.rl-h .sp{flex:1}.rl-h button{font-size:11px;padding:1px 7px}
-.rr{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;padding:4px 8px;border-top:1px solid var(--line);font-size:12px}
-.rr .dot{width:9px;height:9px;border-radius:50%;flex:none;background:#888}
+#inspTabs{display:flex;border-bottom:1px solid var(--line);flex:none}
+#inspTabs button{flex:1;border:none;border-radius:0;background:transparent;color:var(--muted);padding:6px 4px;font:700 13px Cinzel,serif;border-bottom:3px solid transparent}
+#inspTabs button.on{color:var(--gold);border-bottom-color:var(--gold);background:var(--panel)}
+#rollLog{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column}
+#rollLog>*{flex:none}
+#rollLog>.chatw{flex:1;min-height:0}
+.chatw{display:flex;flex-direction:column;min-height:0;flex:1}
+#chatLog{flex:1;overflow-y:auto;min-height:60px}
+.cm{padding:5px 8px;border-top:1px solid var(--line);font-size:15px;word-break:break-word}
+.cm .cn{font-weight:700}
+.cm .cw{font-size:12px;color:#9a62c4;font-weight:700;margin-left:6px}
+.cm .ct{float:right;font-size:11px;color:var(--muted)}
+.cm.wh{background:rgba(154,98,196,.14);font-style:italic}
+.chatin{display:flex;gap:4px;padding:6px;border-top:1px solid var(--line);flex-wrap:wrap;flex:none;align-items:center}
+.chatin select{flex-basis:100%}
+.chatin input{flex:1;min-width:0;font-size:14px}
+#pinsp .pbody{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column}
+#pinsp .pbody>*{flex:none}
+#pinsp .pbody>.chatw{flex:1;min-height:0}
+#pinsp .rl-h button.on{background:var(--gold);color:#14110d}
+.rl-h{display:flex;align-items:center;gap:6px;padding:5px 8px;font:600 15px Cinzel,serif;color:var(--gold);cursor:pointer;user-select:none;position:sticky;top:0;background:var(--panel);z-index:1}
+.rl-h .sp{flex:1}.rl-h button{font-size:12px;padding:1px 8px}
+.rr{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;padding:6px 8px;border-top:1px solid var(--line);font-size:15px}
+.rr .dot{width:11px;height:11px;border-radius:50%;flex:none;background:#888}
 .rr .rw{font-weight:700}
 .rr .rf{color:var(--muted)}
-.rr .rt{margin-left:auto;font:700 17px Cinzel,serif;color:var(--ink)}
-.rr .rd{flex-basis:100%;color:var(--muted);font-size:11px}
-.rr .rd s{opacity:.5}
+.rr .rt{margin-left:auto;font:700 26px Cinzel,serif;color:var(--ink)}
+.rr .rd{flex-basis:100%;color:var(--muted);font-size:14px}
+.rr .rd s{color:var(--ink);opacity:.85;text-decoration-line:line-through;text-decoration-color:#d9534f;text-decoration-thickness:2px}
 .rr .rd b{color:var(--ink)}
-.rr .bd{font-size:10px;font-weight:700;border-radius:8px;padding:0 6px;border:1px solid var(--line)}
-.rr.crit{background:rgba(60,170,80,.16)}.rr.crit .rt{color:#3cb44b}
-.rr.fail{background:rgba(200,60,50,.16)}.rr.fail .rt{color:#d9534f}
+.rr .bd{font-size:12px;font-weight:700;border-radius:8px;padding:0 6px;border:1px solid var(--line)}
+.rr.crit{background:rgba(60,170,80,.16)}.rr.crit .rt{color:#2fb344}
+.rr.fail{background:rgba(200,60,50,.16)}.rr.fail .rt{color:#e5483d}
 .rr.ok .bd.res{color:#3cb44b;border-color:#3cb44b}.rr.no .bd.res{color:#d9534f;border-color:#d9534f}
-.rr .rr-b{font-size:11px;padding:0 6px}
+.rr .rr-b{font-size:13px;padding:1px 8px}
 .dice .seg{display:flex;gap:3px;margin:4px 0;flex-wrap:wrap}
 .dice .seg button{flex:1;padding:3px 4px;font-size:12px}
 .dice .seg button.on{background:var(--gold);color:#14110d}
@@ -132,9 +151,59 @@ body.player:not(.remote) #zoomw{display:none}
 .dice .row label{color:var(--muted)}
 .dice input[type=number]{width:54px}
 .dice input[type=text]{flex:1;min-width:70px}
+
+#ctip{position:fixed;z-index:200;width:310px;pointer-events:none;background:var(--panel);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+#ctip .cd{margin:0}
+.cdw{margin:0}
+.cd{border:2px solid var(--ink);border-radius:8px;overflow:hidden;background:var(--panel2);margin:6px 8px}
+.cd .hd{display:flex;align-items:center;gap:8px;padding:6px 10px;color:#fff;font:700 16px Cinzel,serif}
+.cd .hd.dk{background:var(--ink);color:var(--panel)}
+.cd .hd small{display:block;font:400 12px Lora,serif;opacity:.9}
+.cd .hd .ic{font-size:24px}
+.cd .hd .who{margin-left:auto;font:400 12px Lora,serif;opacity:.9;text-align:right}
+.cd .bd{padding:8px 10px}
+.cd .bd.miss{opacity:.6}
+.cd .big{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cd .big .n{font:700 40px Cinzel,serif;line-height:1}
+.cd .tps{display:flex;gap:4px;flex-wrap:wrap}
+.cd .pill{display:inline-flex;align-items:center;gap:4px;border-radius:12px;padding:1px 9px;font:700 12px Cinzel,serif;border:1px solid;color:var(--ink)}
+.cd .pl{font-size:13px;color:var(--muted);margin:3px 0}
+.cd .pl b{color:var(--ink)}
+.cd .pl s{color:var(--ink);opacity:.85;text-decoration-color:#d9534f;text-decoration-thickness:2px}
+.cd .sv{border-top:1px dashed var(--line);margin-top:6px;padding-top:6px;font-size:13px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cd .dc{background:var(--ink);color:var(--panel);border-radius:5px;padding:1px 8px;font:700 13px Cinzel,serif}
+.cd .atk{display:flex;align-items:center;gap:8px;padding:6px 10px;flex-wrap:wrap}
+.cd .atk.hit{background:rgba(60,170,80,.16)}.cd .atk.miss{background:rgba(200,60,50,.14)}
+.cd .lbl{font:700 11px Cinzel,serif;color:var(--muted);width:48px}
+.cd .t{font:700 28px Cinzel,serif}
+.cd .atk.hit .t,.cd .atk.hit .res{color:#2fb344}.cd .atk.miss .t,.cd .atk.miss .res{color:#e5483d}
+.cd .res{margin-left:auto;font:700 13px Cinzel,serif}
+.cd .tag{font-size:12px;font-weight:700;border-radius:9px;padding:0 7px;border:1px solid var(--line);color:var(--ink)}
+.cd .tag.g{background:#2fb344;color:#fff;border-color:#2fb344}.cd .tag.r{background:#e5483d;color:#fff;border-color:#e5483d}
+.cd .ft{display:flex;gap:6px;padding:0 10px 8px;align-items:center;flex-wrap:wrap}
+.cd .ft button{font-size:13px;padding:1px 8px}
+.cc{display:flex;align-items:center;gap:8px;border-left:5px solid var(--tc,#888);padding:4px 8px;border-radius:0 6px 6px 0}
+.cc .ci{font-size:20px}.cc .tot{margin-left:auto;font:700 24px Cinzel,serif;white-space:nowrap;flex:none}
+.cc small{display:block;color:var(--muted);font-size:12px}
+.cc .ok{color:#2fb344;font-weight:700}.cc .no{color:#e5483d;font-weight:700}
+.cm .cc{margin-top:2px}
+.cust .chips{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0}
+.cust .chips button{border-radius:12px;padding:1px 10px;font-size:13px}
+.cust .chips button.on{background:var(--gold);color:#14110d}
+.cust .pbox{border:1px solid var(--line);border-radius:6px;background:var(--panel2);padding:6px 8px;margin:6px 0}
+.cust .pr{display:flex;gap:5px;align-items:center;margin:3px 0;flex-wrap:wrap}
+.cust .pr input[type=text]{flex:1;min-width:60px}
+.cust .pr select{max-width:110px}
+.cust .prt{border-top:1px dashed var(--line);margin-top:4px;padding-top:4px}
+.cust .lab{color:var(--muted);font-size:12px}
 #pdice{position:fixed;z-index:94;width:300px;max-height:calc(100vh - 12px);overflow-y:auto;background:var(--panel);color:var(--ink);border:2px solid var(--ink);box-shadow:2px 3px 0 rgba(0,0,0,.35);border-radius:6px;padding:8px 10px;font-size:13px}
 #pdice .ph2{cursor:move;user-select:none;touch-action:none;display:flex;align-items:center;gap:6px;margin-bottom:4px}
 #pdice .ph2 .sp{flex:1}
+#pinsp{display:none;position:absolute;right:0;top:0;bottom:100px;width:290px;z-index:84;background:var(--panel);color:var(--ink);border-left:1px solid var(--line);flex-direction:column;overflow:hidden}
+#pinsp.show{display:flex}
+#pinsp.fold{bottom:auto;width:auto;min-width:150px;border-bottom:1px solid var(--line);border-bottom-left-radius:8px}
+body.pi-open #zoomw{right:300px}
+body.pi-fold #zoomw{right:10px}
 #layers{position:absolute;right:10px;bottom:10px;display:flex;gap:4px}
 #layers .lg{display:flex;border:1px solid #4a3d2b;border-radius:5px;overflow:hidden;background:rgba(20,17,13,.8)}
 #layers button{background:transparent;color:#e8dcc0;border:none;border-radius:0;padding:4px 6px;font-size:12px}
@@ -480,6 +549,7 @@ body.picking #cv{cursor:crosshair!important}
   <div id="phint">Double-click (or press F) for fullscreen</div>
   <div id="ptools"></div>
   <div id="pmsg"></div>
+  <div id="pinsp"></div>
   <div id="pclaim"></div>
   <div id="pjoin"><div class="card"><h2>Join the table</h2>
     <label>Your name<br><input type="text" id="pjName" maxlength="24" placeholder="e.g. Anna"></label>
@@ -489,6 +559,7 @@ body.picking #cv{cursor:crosshair!important}
 
 <aside id="right" class="dock">
   <div class="dhead">Inspector</div>
+  <div id="inspTabs"><button data-it="sel">Details</button><button data-it="rolls">Rolls</button><button data-it="chat">Chat</button></div>
   <div id="rollLog"></div>
   <div id="inspBody"></div>
   <datalist id="groupList"></datalist>
@@ -498,7 +569,7 @@ body.picking #cv{cursor:crosshair!important}
 <script>
 (()=>{
 'use strict';
-const VERSION='v0.41';
+const VERSION='v0.50';
 const IS_PLAYER=new URLSearchParams(location.search).get('view')==='player';
 document.body.classList.add(IS_PLAYER?'player':'gm');
 const $=id=>document.getElementById(id);
@@ -1112,15 +1183,21 @@ function drawToken(t,scene,assets,v,o){
   }
   const shown=conds.filter(k=>k!=='dead'&&CONDMAP[k]);
   if(shown.length){
-    const bs=clamp(g*0.3,12/v.s,g*0.5), step=Math.min(bs,(Math.max(d,g)*1.6)/shown.length);
-    const x0=cx-(shown.length-1)*step/2, y=t.y-(topOff?topOff+bs*0.62:bs*0.15);
+    const bs=clamp(g*0.3,12/v.s,g*0.5), MAXC=4, vis=shown.length>MAXC?shown.slice(0,MAXC-1):shown;
     ctx.textAlign='center'; ctx.textBaseline='middle';
-    shown.forEach((k,i)=>{
-      const x=x0+i*step;
+    const place=i=>{ const an=-Math.PI*0.28+i*(bs*1.08/r); return {x:cx+r*Math.cos(an),y:cy+r*Math.sin(an)}; };
+    vis.forEach((k,i)=>{
+      const {x,y}=place(i);
       ctx.fillStyle=CONDMAP[k].c; ctx.beginPath(); ctx.arc(x,y,bs*0.6,0,7); ctx.fill();
       ctx.lineWidth=Math.max(1/v.s,bs*0.07); ctx.strokeStyle='#f3ead3'; ctx.stroke();
       drawCondIcon(k,x,y,bs*0.4,'#fff');
     });
+    if(shown.length>MAXC){
+      const {x,y}=place(vis.length);
+      ctx.fillStyle='#3a2f22'; ctx.beginPath(); ctx.arc(x,y,bs*0.6,0,7); ctx.fill();
+      ctx.lineWidth=Math.max(1/v.s,bs*0.07); ctx.strokeStyle='#f3ead3'; ctx.stroke();
+      ctx.fillStyle='#f3ead3'; ctx.font='700 '+bs*0.6+'px Lora,serif'; ctx.fillText('+'+(shown.length-vis.length),x,y+bs*0.04);
+    }
   }
   if(t.showName && t.name){
     const fs=Math.max(g*0.2,Math.min(g*0.35,13/v.s));
@@ -1340,6 +1417,7 @@ function onRemote(m,conn){
     conn.pid=pid; if(!NET.conns.includes(conn)) NET.conns.push(conn);
     try{ conn.send(youMsg(pl)); }catch(e){}
     pushState(conn,plScene(pl)); sendInit(); renderPlayers(); hint(pl.name+' joined');
+    try{ conn.send({vtt:1,type:'chats',list:CHAT.filter(e=>e.to==='all'||e.from===pl.id||e.to===pl.id).slice(-50)}); }catch(e){}
     try{ conn.send({vtt:1,type:'rolls',list:ROLLS.filter(e=>e.vis==='all'||e.pid===pl.id).slice(0,10)}); }catch(e){}
     return;
   }
@@ -1400,8 +1478,14 @@ function onRemote(m,conn){
     }
     return;
   }
+  if(m.type==='chat'){
+    const now=Date.now(); if(conn._ct&&now-conn._ct<200) return; conn._ct=now;
+    const text=String(m.text||'').trim().slice(0,300); if(!text) return;
+    addChat({from:pl.id,name:pl.name,color:pl.color,to:m.to==='gm'?'gm':'all',text},conn); return;
+  }
   if(m.type==='roll'){
     const now=Date.now(); if(conn._rt&&now-conn._rt<150) return; conn._rt=now;
+    if(m.card){ const cs=cleanCard(m.card); if(cs) doCard(cs,{pid:pl.id,name:pl.name,color:pl.color},conn); return; }
     const sp=cleanSpec(m.spec); if(!sp) return;
     doRoll(sp,{pid:pl.id,name:pl.name,color:pl.color},conn); return;
   }
@@ -1935,10 +2019,14 @@ function onGmMsg(m){
   if(m.type==='state'){
     Object.assign(P.assets,m.assets||{}); if(!P.scene||P.scene.id!==m.scene.id){ P.ruler=null; P.view=null; P.userView=false; } P.scene=m.scene; P.black=!!m.black; requestRender();
   } else if(m.type==='asset'){ P.assets[m.id]=m.data; requestRender(); }
-  else if(m.type==='you'){ P.me={pid:m.pid,name:m.name,color:m.color,lock:!!m.lock,draw:m.draw!==false,ping:m.ping!==false}; updatePTools(); requestRender(); }
+  else if(m.type==='you'){ P.me={pid:m.pid,name:m.name,color:m.color,lock:!!m.lock,draw:m.draw!==false,ping:m.ping!==false}; updatePTools(); renderPInsp(); requestRender(); }
   else if(m.type==='msg'){ pmsg(m.text); }
-  else if(m.type==='roll'&&m.e){ P.rolls=P.rolls||[]; P.rolls.unshift(m.e); P.rolls.length=Math.min(P.rolls.length,30); pmsg((m.e.who||'?')+' rolled '+m.e.f+' = '+m.e.total+(m.e.vis==='gm'?' (GM only)':'')); if(pdice) renderDice(pdice._body,'pl'); }
-  else if(m.type==='rolls'&&Array.isArray(m.list)){ P.rolls=m.list.slice(0,30); if(pdice) renderDice(pdice._body,'pl'); }
+  else if(m.type==='roll'&&m.e&&m.e.id){ P.rolls=P.rolls||[]; if(P.rolls.some(r=>r.id===m.e.id)) return; P.rolls.unshift(m.e); P.rolls.length=Math.min(P.rolls.length,30); renderPInsp(); }
+  else if(m.type==='chat'&&m.e&&m.e.id){ P.chat=P.chat||[]; if(P.chat.some(r=>r.id===m.e.id)) return; P.chat.push(m.e); if(P.chat.length>100) P.chat.shift();
+    if(pTab==='chat'&&!pFold&&$('chatLog')) fillChat('pl'); else { if(!(P.me&&m.e.from===P.me.pid)) pChatNew=true; renderPInsp(); } }
+  else if(m.type==='chatclear'){ P.chat=[]; if(pTab==='chat'&&$('chatLog')) fillChat('pl'); }
+  else if(m.type==='chats'&&Array.isArray(m.list)){ P.chat=m.list.slice(-100); if(pTab==='chat'&&$('chatLog')) fillChat('pl'); }
+  else if(m.type==='rolls'&&Array.isArray(m.list)){ P.rolls=m.list.slice(0,30); renderPInsp(); }
   else if(m.type==='sel'){ P.sel=m.id; ptool='move'; updatePTools(); requestRender(); pmsg('Drag the square at the tip to aim / resize, drag inside to move'); }
   else if(m.type==='objs'&&P.scene){
     for(const u of m.list){
@@ -2177,7 +2265,7 @@ function reorder(o,toFront){
   const sc=cur(); pushUndo(); sc.objects=sc.objects.filter(x=>x!==o); if(toFront) sc.objects.push(o); else sc.objects.unshift(o);
   commit(); renderObjList();
 }
-function selChanged(){renderObjList();renderInspector();requestRender();}
+function selChanged(){ if(selIds.length&&S.ui.inspTab==='rolls'){ S.ui.inspTab='sel'; rollNew=false; renderRollLog(); } renderObjList();renderInspector();requestRender();}
 function select(ids){selIds=Array.isArray(ids)?ids:[ids];selChanged();}
 
 /* ---------- library ---------- */
@@ -2792,6 +2880,7 @@ function syncMapUI(){
 function renderLayers(){
   const dockOn=!!S.ui.layersDock, host=dockOn?$('layersDock'):$('layers');
   $('layers').style.display=dockOn?'none':''; $('layersDock').style.display=dockOn?'flex':'none'; $('layers').innerHTML=''; $('layersDock').innerHTML=''; host.innerHTML='';
+  if(dockOn) host.append(el('div',{class:'dtitle',text:'Layers'}));
   for(const [k,n] of LAYERS){
     const L=S.layers[k];
     const g=el('div',{class:'lg'+(k==='gm'?' gm':'')+(S.activeLayer===k?' act':'')},
@@ -3912,11 +4001,11 @@ function cleanSpec(sp){
   const n=Math.round(+sp.n); if(!(n>=1&&n<=50)) return null;
   const mod=Math.max(-999,Math.min(999,Math.round(+sp.mod||0)));
   const dc=(sp.dc===null||sp.dc===''||sp.dc===undefined||!isFinite(+sp.dc))?null:Math.round(+sp.dc);
-  return {n,s,mod,mode:['a','d'].includes(sp.mode)?sp.mode:'n',crit:(s!=='F'&&['std','brutal'].includes(sp.crit))?sp.crit:'',dc,vis:sp.vis==='gm'?'gm':'all'};
+  return {n,s,mod,mode:['a','d'].includes(sp.mode)?sp.mode:'n',crit:(s!=='F'&&['std','brutal'].includes(sp.crit))?sp.crit:'',dc,tk:sp.tk==='ac'?'ac':'dc',vis:sp.vis==='gm'?'gm':'all'};
 }
 const rollDie=s=>s==='F'?Math.floor(Math.random()*3)-1:1+Math.floor(Math.random()*s);
 function fmtSpec(sp){
-  return sp.n+'d'+sp.s+(sp.mod?(sp.mod>0?'+':'')+sp.mod:'')+(sp.mode==='a'?' adv':sp.mode==='d'?' dis':'')+(sp.crit?' crit-'+sp.crit:'')+(sp.dc!==null?' vs DC '+sp.dc:'');
+  return sp.n+'d'+sp.s+(sp.mod?(sp.mod>0?'+':'')+sp.mod:'')+(sp.mode==='a'?' adv':sp.mode==='d'?' dis':'')+(sp.crit?' crit-'+sp.crit:'')+(sp.dc!==null?' vs '+(sp.tk==='ac'?'AC':'DC')+' '+sp.dc:'');
 }
 function execRoll(sp){
   const cnt=sp.crit==='std'?sp.n*2:sp.n, dice=[]; let sum=0;
@@ -3926,7 +4015,7 @@ function execRoll(sp){
   }
   const bonus=sp.crit==='brutal'?sp.n*sp.s:0, total=sum+bonus+sp.mod;
   let nat=''; if(sp.s===20&&sp.n===1&&!sp.crit) nat=dice[0].v===20?'20':dice[0].v===1?'1':'';
-  return {dice,bonus,total,nat,ok:sp.dc===null?null:total>=sp.dc};
+  return {dice,bonus,total,nat,ok:sp.dc===null?null:(sp.tk==='ac'&&nat==='20'?true:sp.tk==='ac'&&nat==='1'?false:total>=sp.dc)};
 }
 function doRoll(sp,who,conn){
   const r=execRoll(sp);
@@ -3934,8 +4023,8 @@ function doRoll(sp,who,conn){
   ROLLS.unshift(e); ROLLS.length=Math.min(ROLLS.length,30);
   const msg={vtt:1,type:'roll',e};
   if(sp.vis==='all') send(msg); else if(conn) remoteSend(msg,conn);
+  if(conn){ if(S.ui.inspTab!=='rolls') rollNew=true; } else { S.ui.inspTab='rolls'; rollNew=false; }
   renderRollLog();
-  hint((who.pid?who.name+': ':'')+e.f+' = '+e.total+(e.nat==='20'?' – natural 20!':e.nat==='1'?' – natural 1':'')+(sp.vis==='gm'?' 🔒':''));
   return e;
 }
 function gmRoll(sp,as){
@@ -3946,11 +4035,13 @@ function gmRoll(sp,as){
 function diceGo(role,sp0,as){
   const sp=cleanSpec(Object.assign({},sp0,{mode:DICE.mode,crit:DICE.crit,vis:DICE.vis}));
   if(!sp){ (role==='gm'?hint:pmsg)('Not a valid roll'); return; }
-  if(role==='gm') gmRoll(sp,as); else if(P.conn&&P.conn.open) sendNet({type:'roll',spec:sp}); else pmsg('Not connected to the GM');
+  if(role==='gm') gmRoll(sp,as); else if(P.conn&&P.conn.open) sendNet({type:'roll',spec:sp}); else { pmsg('Not connected to the GM'); return; }
+  if(DICE.mode!=='n'||DICE.crit){ DICE.mode='n'; DICE.crit=''; saveDice(); const h=role==='gm'?$('diceBody'):(pdice&&pdice._body); if(h) renderDice(h,role); }
 }
 function rollRow(e,role){
+  if(e.card) return cardRow(e,role);
   const ok=e.ok===true, no=e.ok===false;
-  const r=el('div',{class:'rr'+((e.nat==='20'||e.spec.crit)?' crit':'')+(e.nat==='1'?' fail':'')+(ok?' ok':'')+(no?' no':'')});
+  const r=el('div',{class:'rr'+(e.nat==='20'?' crit':'')+(e.nat==='1'?' fail':'')+(ok?' ok':'')+(no?' no':'')});
   r.append(el('span',{class:'dot',style:'background:'+(e.color||'#888')}),el('span',{class:'rw',text:e.who||'?'}),el('span',{class:'rf',text:e.f}),el('span',{class:'rt',text:String(e.total)}));
   const d=el('div',{class:'rd'});
   const dd=e.dice.map(x=>x.o===undefined?String(e.spec.s==='F'?(x.v>0?'+':x.v<0?'−':'0'):x.v):x.v+'/'+x.o);
@@ -3963,9 +4054,9 @@ function rollRow(e,role){
   const tag=(t,c)=>r.append(el('span',{class:'bd'+(c?' '+c:''),text:t}));
   if(e.nat==='20') tag('NAT 20'); if(e.nat==='1') tag('NAT 1');
   if(e.spec.crit) tag('CRIT '+(e.spec.crit==='brutal'?'brutal':'standard'));
-  if(ok) tag('SUCCESS','res'); if(no) tag('FAIL','res');
+  const ac=e.spec.tk==='ac'; if(ok) tag(ac?'HIT':'SUCCESS','res'); if(no) tag(ac?'MISS':'FAIL','res');
   if(e.vis==='gm') tag(role==='gm'?'🔒 GM only':'🔒 to GM');
-  r.append(el('button',{class:'rr-b',title:'Roll this again',text:'↻ Re-roll',onclick:()=>{ const sp=Object.assign({},e.spec); if(role==='gm') gmRoll(sp,e.pid||'gm'); else diceRe(sp); }}));
+  if(role==='gm'||(P.conn&&P.conn.open)) r.append(el('button',{class:'rr-b',title:'Roll this again',text:'↻ Re-roll',onclick:()=>{ const sp=Object.assign({},e.spec); if(role==='gm') gmRoll(sp,e.pid||'gm'); else diceRe(sp); }}));
   return r;
 }
 function diceRe(sp){ if(P.conn&&P.conn.open) sendNet({type:'roll',spec:sp}); else pmsg('Not connected to the GM'); }
@@ -3974,18 +4065,261 @@ function rollList(list,role,host){
   for(const e of sh) host.append(rollRow(e,role));
   if(!sh.length) host.append(el('div',{class:'hint',style:'padding:6px 8px',text:'No rolls yet.'}));
 }
+let rollNew=false, chatNew=false;
+function applyInspTab(){
+  const t=['rolls','chat'].includes(S&&S.ui.inspTab)?S.ui.inspTab:'sel';
+  $('rollLog').style.display=t==='sel'?'none':'flex'; $('inspBody').style.display=t==='sel'?'none':'none'; if(t==='sel') $('inspBody').style.display='';
+  document.querySelectorAll('#inspTabs button').forEach(b=>{ const k=b.dataset.it; b.classList.toggle('on',k===t);
+    if(k==='rolls') b.textContent='Rolls'+(ROLLS.length?' ('+ROLLS.length+')':'')+(rollNew&&t!=='rolls'?' ●':'');
+    if(k==='chat') b.textContent='Chat'+(chatNew&&t!=='chat'?' ●':''); });
+}
+function setInspTab(t){ if(t==='rolls') rollNew=false; if(t==='chat') chatNew=false; if(t!=='sel'&&!$('right').offsetWidth){ S.ui.dockR=true; $('right').classList.remove('hidden'); resize(); } S.ui.inspTab=t; if(t==='rolls') rollNew=false; dirty(); renderRollLog(); }
 function renderRollLog(){
   const h=$('rollLog'); if(!h||IS_PLAYER||!S) return; h.innerHTML='';
-  const open=S.ui.rollsOpen!==false;
-  const clr=el('span'); 
-  const head=el('div',{class:'rl-h',title:'Dice results – click to fold'},el('span',{text:(open?'▾ ':'▸ ')+'Rolls'+(ROLLS.length?' ('+ROLLS.length+')':'')}),el('span',{class:'sp'}));
-  head.onclick=ev=>{ if(ev.target.closest('button')) return; S.ui.rollsOpen=!open; dirty(); renderRollLog(); };
-  if(open&&ROLLS.length){
+  document.querySelectorAll('#inspTabs button').forEach(b=>b.onclick=()=>setInspTab(b.dataset.it));
+  applyInspTab();
+  if(S.ui.inspTab==='chat'){ h.append(chatBox('gm')); return; }
+  if(S.ui.inspTab!=='rolls') return;
+  const head=el('div',{class:'rl-h',style:'cursor:default'},el('span',{class:'sp'}));
+  head.append(el('button',{title:'Switch between full roll cards and compact lines',text:rollCompact?'Cards':'Compact',onclick:()=>{rollCompact=!rollCompact;lsSet('vtt-rcompact',rollCompact?'1':'0');renderRollLog();}}));
+  if(ROLLS.length){
     if(ROLLS.length>10) head.append(el('button',{text:rollAll?'last 10':'all '+ROLLS.length,onclick:()=>{rollAll=!rollAll;renderRollLog();}}));
-    confirmBtn(clr,'Clear',()=>{ ROLLS.length=0; renderRollLog(); }); head.append(clr);
+    const clr=el('span'); confirmBtn(clr,'Clear',()=>{ ROLLS.length=0; renderRollLog(); }); head.append(clr);
   }
-  h.append(head);
-  if(open) rollList(ROLLS,'gm',h);
+  h.append(head); rollList(ROLLS,'gm',h);
+}
+
+/* ---------- chat (v0.45) ---------- */
+const CHAT=[]; let chatTo='all', pChatTo='all', pChatDraft='', pChatNew=false, pTab=lsGet('vtt-ptab')==='chat'?'chat':'rolls';
+function addChat(e,conn){
+  e.id=uid(); e.t=Date.now();
+  if(e.to==='all') e.toName=''; else if(e.to==='gm') e.toName='GM'; else { const p=S.players.find(x=>x.id===e.to); if(!p) return; e.toName=p.name; }
+  CHAT.push(e); if(CHAT.length>100) CHAT.shift();
+  const msg={vtt:1,type:'chat',e};
+  if(e.to==='all') send(msg); else if(e.to==='gm'){ if(conn) remoteSend(msg,conn); } else { for(const c of NET.conns) if(c.pid===e.to||c.pid===e.from) remoteSend(msg,c); }
+  if(conn&&S.ui.inspTab!=='chat') chatNew=true;
+  if(S.ui.inspTab==='chat'&&$('chatLog')) fillChat('gm'); else applyInspTab();
+}
+function gmChat(text,to){
+  text=String(text||'').trim().slice(0,300); if(!text) return;
+  if(to!=='all'&&!S.players.some(p=>p.id===to)) to='all';
+  addChat({from:'gm',name:'GM',color:'#9a62c4',to,text},null);
+}
+function chatRow(e,role,me){
+  if(e.roll&&e.roll.card){ const d=el('div',{class:'cm'+(e.to!=='all'?' wh':'')}); d.append(compactCard(e.roll)); return d; }
+  const d=el('div',{class:'cm'+(e.to!=='all'?' wh':'')});
+  const tm=new Date(e.t); d.append(el('span',{class:'ct',text:String(tm.getHours()).padStart(2,'0')+':'+String(tm.getMinutes()).padStart(2,'0')}));
+  d.append(el('span',{class:'cn',style:'color:'+(e.color||'inherit'),text:e.name}));
+  if(e.to!=='all') d.append(el('span',{class:'cw',text:role==='gm'?'→ '+e.toName:(e.from===me?'→ '+e.toName+' (private)':'whispers to you')}));
+  d.append(': ',e.text); return d;
+}
+function fillChat(role){
+  const lg=$('chatLog'); if(!lg) return; hideCtip(); const near=lg.scrollTop<40, first=!lg.dataset.f; lg.innerHTML='';
+  const list=role==='gm'?CHAT:(P.chat||[]), me=P.me&&P.me.pid;
+  if(!list.length) lg.append(el('div',{class:'hint',style:'padding:6px 8px',text:'No messages yet.'}));
+  for(let i=list.length-1;i>=0;i--) lg.append(chatRow(list[i],role,me));
+  if(near||first) lg.scrollTop=0; lg.dataset.f='1';
+}
+function chatBox(role){
+  const w=el('div',{class:'chatw'}), lg=el('div',{id:'chatLog'});
+  const sel=el('select',{title:role==='gm'?'Who gets your message':'Who gets your message'});
+  sel.append(el('option',{value:'all',text:'Everyone'}));
+  if(role==='gm'){ for(const p of S.players) sel.append(el('option',{value:p.id,text:'Whisper to '+p.name})); if(!S.players.some(p=>p.id===chatTo)) chatTo='all'; sel.value=chatTo; sel.onchange=()=>{chatTo=sel.value;}; }
+  else { sel.append(el('option',{value:'gm',text:'GM only'})); sel.value=pChatTo; sel.onchange=()=>{pChatTo=sel.value;}; }
+  const inp=el('input',{type:'text',id:'pchatIn',maxlength:300,placeholder:'Message…',value:role==='gm'?'':pChatDraft});
+  const go=()=>{ const t=inp.value.trim(); if(!t) return;
+    if(role==='gm'){ inp.value=''; gmChat(t,sel.value); }
+    else if(P.conn&&P.conn.open){ inp.value=''; pChatDraft=''; sendNet({type:'chat',text:t,to:sel.value}); } else pmsg('Not connected to the GM'); inp.focus(); };
+  inp.onkeydown=ev=>{ ev.stopPropagation(); if(ev.key==='Enter') go(); };
+  if(role!=='gm') inp.oninput=()=>{pChatDraft=inp.value;};
+  const bar=el('div',{class:'chatin'},sel,inp,el('button',{text:'Send',onclick:go}));
+  if(role==='gm'){ const cl=el('span',{style:'margin-left:auto'}); confirmBtn(cl,'Clear chat',()=>{ CHAT.length=0; send({type:'chatclear'}); fillChat('gm'); }); bar.append(cl); }
+  w.append(lg,bar);
+  setTimeout(()=>fillChat(role),0); return w;
+}
+
+/* ---------- roll cards & custom rolls (v0.48) ---------- */
+const DTYPES={acid:['🧪','#6fae3a','Acid'],bludgeoning:['🔨','#8a7a66','Bludgeoning'],cold:['❄','#3f98bd','Cold'],fire:['🔥','#d9622b','Fire'],force:['✨','#5a6fd6','Force'],lightning:['⚡','#b8960f','Lightning'],necrotic:['💀','#6b4a8a','Necrotic'],piercing:['🏹','#8a7a66','Piercing'],poison:['☠','#4f9a3a','Poison'],psychic:['🧠','#c35a9a','Psychic'],radiant:['☀','#b8892a','Radiant'],slashing:['🗡','#8a7a66','Slashing'],thunder:['🔊','#6a7090','Thunder'],healing:['❤','#2fa05a','Healing'],other:['🎲','#7a6a4f','Damage']};
+const ABIL=['STR','DEX','CON','INT','WIS','CHA'];
+let rollCompact=lsGet('vtt-rcompact')==='1';
+function cleanCard(c){
+  c=c||{}; const str=(v,n)=>String(v==null?'':v).slice(0,n);
+  const num=(v,a,b,d)=>{ v=Math.round(+v); return isFinite(v)?Math.max(a,Math.min(b,v)):d; };
+  const parts=(Array.isArray(c.parts)?c.parts:[]).slice(0,8).map(p=>({label:str(p&&p.label,30),n:num(p&&p.n,0,30,0),s:[0,2,3,4,6,8,10,12,20,100].includes(+(p&&p.s))?+p.s:0,mod:num(p&&p.mod,-99,999,0),type:DTYPES[p&&p.type]?p.type:'other'})).filter(p=>(p.n>0&&p.s>0)||p.mod);
+  if(parts.reduce((a,p)=>a+p.n,0)>60) return null;
+  const a=c.atk&&c.atk.on?c.atk:null, atk=a?{on:true,bonus:num(a.bonus,-20,50,0),ac:(a.ac===''||a.ac==null||!isFinite(+a.ac))?null:num(a.ac,0,99,null)}:null;
+  const sv=c.save&&c.save.on?c.save:null, save=sv?{on:true,abil:ABIL.includes(sv.abil)?sv.abil:'DEX',dc:num(sv.dc,0,99,10),half:sv.half==='none'?'none':'half'}:null;
+  const out={name:str(c.name,40).trim()||'Roll',sub:str(c.sub,60),atk,save,crit:c.crit==='brutal'?'brutal':'std',force:!!c.force,extra:num(c.extra,-99,999,0),parts,mode:['a','d'].includes(c.mode)?c.mode:'n',vis:c.vis==='gm'?'gm':'all'};
+  return (!atk&&!parts.length&&!out.extra)?null:out;
+}
+function execCard(c){
+  let atk=null;
+  if(c.atk){
+    const a=rollDie(20); let k=a, d=[{v:a}];
+    if(c.mode!=='n'){ const b=rollDie(20); if(c.mode==='a'?b>a:b<a){k=b;d=[{v:b,o:a}];} else d=[{v:a,o:b}]; }
+    const nat=k===20?'20':k===1?'1':'', total=k+c.atk.bonus;
+    atk={dice:d,bonus:c.atk.bonus,total,nat,ac:c.atk.ac,ok:c.atk.ac==null?null:(nat==='20'?true:nat==='1'?false:total>=c.atk.ac)};
+  }
+  const crit=!!(c.force||(atk&&atk.nat==='20')); const std=crit&&c.crit==='std';
+  const parts=c.parts.map(p=>{ const cnt=p.n*(std?2:1), dice=[]; let sum=0; for(let i=0;i<cnt;i++){ const v=rollDie(p.s); dice.push(v); sum+=v; } const max=crit&&c.crit==='brutal'?p.n*p.s:0; return {label:p.label,type:p.type,n:p.n,s:p.s,mod:p.mod,dice,max,sum:sum+max+p.mod}; });
+  if(c.extra) parts.push({label:'Bonus',type:parts[0]?parts[0].type:'other',n:0,s:0,mod:c.extra,dice:[],max:0,sum:c.extra});
+  const total=Math.max(0,parts.reduce((x,p)=>x+p.sum,0));
+  return {atk,crit,parts,total,half:c.save&&c.save.half==='half'?Math.floor(total/2):null};
+}
+function doCard(cs,who,conn){
+  const r=execCard(cs);
+  const e={id:uid(),who:who.name,color:who.color,pid:who.pid||'',vis:cs.vis,f:cs.name,total:(r.parts.length||!r.atk)?r.total:r.atk.total,card:Object.assign({name:cs.name,sub:cs.sub,save:cs.save,crit:cs.crit},r),cspec:cs};
+  ROLLS.unshift(e); ROLLS.length=Math.min(ROLLS.length,30);
+  const msg={vtt:1,type:'roll',e};
+  if(cs.vis==='all') send(msg); else if(conn) remoteSend(msg,conn);
+  if(conn){ if(S.ui.inspTab!=='rolls') rollNew=true; } else { S.ui.inspTab='rolls'; rollNew=false; }
+  renderRollLog();
+  addChat({from:who.pid||'gm',name:who.name,color:who.color,to:cs.vis==='all'?'all':'gm',text:'',roll:e},conn);
+  return e;
+}
+function gmWho(as){
+  as=as||DICE.as||'gm'; let who={pid:'',name:'GM',color:'#9a62c4'};
+  if(as!=='gm'){ const pl=S.players.find(p=>p.id===as); if(pl) who={pid:pl.id,name:pl.name,color:pl.color}; }
+  return who;
+}
+const cardType=c=>(c.parts[0]&&c.parts[0].type)||'other';
+const typeCol=t=>(DTYPES[t]||DTYPES.other)[1];
+function typePill(t,amt){ const D=DTYPES[t]||DTYPES.other, c=D[1]; return el('span',{class:'pill',style:'background:'+c+'2e;border-color:'+c,text:D[0]+' '+D[2]+(amt!=null?' '+amt:'')}); }
+function diceTxt(arr,max){
+  const sp=el('span'); if(max) sp.append('max '+max+' + ');
+  sp.append('['); arr.forEach((v,i)=>{ if(i) sp.append(', '); sp.append(el('b',{text:String(v)})); }); sp.append(']'); return sp;
+}
+function partSum(c){ const m=new Map(); for(const p of c.parts) m.set(p.type,(m.get(p.type)||0)+p.sum); return [...m]; }
+function cardSummary(c){
+  return c.parts.map(p=>(p.n?p.n+'d'+p.s:'')+(p.mod?(p.mod>0?'+':'')+p.mod:'')+' '+(DTYPES[p.type]||DTYPES.other)[2].toLowerCase()).join(' + ')+(c.save?' · '+c.save.abil+' DC '+c.save.dc:'');
+}
+function compactCard(e){
+  const c=e.card, t=cardType(c), D=DTYPES[t]||DTYPES.other, col=D[1];
+  const d=el('div',{class:'cc',style:'--tc:'+col+';background:'+col+'1a'});
+  const tl=el('div',{},el('b',{text:e.who}),' '+c.name);
+  if(c.atk){ tl.append(' – '); const ok=c.atk.ok; if(ok===true) tl.append(el('span',{class:'ok',text:'HIT'})); else if(ok===false) tl.append(el('span',{class:'no',text:'MISS'})); else tl.append(el('span',{text:'to hit '+c.atk.total})); if(c.atk.nat==='20') tl.append(' (NAT 20)'); else if(c.atk.nat==='1') tl.append(' (NAT 1)'); }
+  if(e.vis==='gm') tl.append(' 🔒');
+  d.append(el('span',{class:'ci',text:D[0]}),el('div',{},tl,el('small',{text:cardSummary(c)||(c.atk?'attack roll':'')})),el('span',{class:'tot',style:'color:'+col,text:String(e.total)}));
+  d.onmouseenter=()=>showCtip(e,d); d.onmouseleave=hideCtip; d.style.cursor='help';
+  return d;
+}
+let ctipEl=null;
+function hideCtip(){ if(ctipEl){ ctipEl.remove(); ctipEl=null; } }
+function showCtip(e,anchor){
+  hideCtip(); const t=el('div',{id:'ctip'}); t.append(cardRow(e,'tip',true)); document.body.append(t); ctipEl=t;
+  const r=anchor.getBoundingClientRect(), w=t.offsetWidth, h=t.offsetHeight; let x=r.left-w-8; if(x<4) x=Math.min(r.right+8,innerWidth-w-4);
+  t.style.left=x+'px'; t.style.top=Math.min(Math.max(4,r.top),Math.max(4,innerHeight-h-4))+'px';
+}
+function cardRow(e,role,full){
+  if(rollCompact&&!full){ const w=el('div',{class:'cdw',style:'padding:3px 8px'}); w.append(compactCard(e)); return w; }
+  const c=e.card, t=cardType(c), D=DTYPES[t]||DTYPES.other, col=D[1], w=el('div',{class:'cdw'}), box=el('div',{class:'cd'});
+  const who=el('span',{class:'who',text:e.who});
+  if(!c.atk) box.append(el('div',{class:'hd',style:'background:'+col},el('span',{class:'ic',text:D[0]}),el('div',{},c.name,c.sub?el('small',{text:c.sub}):null),who));
+  else box.append(el('div',{class:'hd dk'},el('div',{},c.name,c.sub?el('small',{text:c.sub}):null),who));
+  const miss=c.atk&&c.atk.ok===false;
+  if(c.atk){
+    const a=c.atk, row=el('div',{class:'atk'+(a.ok===true?' hit':a.ok===false?' miss':'')});
+    const dd=el('span',{style:'font-size:13px;color:var(--muted)'},'d20 [');
+    a.dice.forEach(x=>{ dd.append(el('b',{style:'color:var(--ink)',text:String(x.v)})); if(x.o!==undefined) dd.append(' ',el('s',{style:'opacity:.85;text-decoration-color:#d9534f;text-decoration-thickness:2px',text:String(x.o)})); });
+    dd.append(']'+(a.bonus?(a.bonus>0?' +':' −')+Math.abs(a.bonus):'')+(a.ac!=null?' vs AC '+a.ac:''));
+    row.append(el('span',{class:'lbl',text:'TO HIT'}),el('span',{class:'t',text:String(a.total)}),dd);
+    if(a.nat==='20') row.append(el('span',{class:'tag g',text:'NAT 20'})); if(a.nat==='1') row.append(el('span',{class:'tag r',text:'NAT 1'}));
+    if(a.ok!==null) row.append(el('span',{class:'res',text:a.ok?'HIT':'MISS'}));
+    box.append(row);
+  }
+  if(c.parts.length){
+    const bd=el('div',{class:'bd'+(miss?' miss':'')}), big=el('div',{class:'big'});
+    big.append(el('span',{class:'n',style:'color:'+col,text:String(c.total)}));
+    const tp=el('div',{class:'tps'}); const sums=partSum(c); for(const [ty,amt] of sums) tp.append(typePill(ty,sums.length>1?amt:null)); big.append(tp);
+    if(c.crit) big.append(el('span',{class:'tag g',text:'CRIT '+(e.cspec&&e.cspec.crit==='brutal'?'brutal':'standard')}));
+    bd.append(big);
+    for(const p of c.parts){
+      const l=el('div',{class:'pl'}); const D2=DTYPES[p.type]||DTYPES.other;
+      l.append(D2[0]+' '+(p.label||D2[2])+': '+(p.n?p.n+'d'+p.s+' ':''));
+      if(p.n) l.append(diceTxt(p.dice,p.max));
+      if(p.mod) l.append(' '+(p.mod>0?'+ ':'− ')+Math.abs(p.mod));
+      if(p.n||p.mod<0) l.append(' = ',el('b',{text:String(p.sum)})); bd.append(l);
+    }
+    if(c.save){ const sv=el('div',{class:'sv'},el('span',{class:'dc',text:'DC '+c.save.dc}),c.save.abil+' save · ',el('b',{text:c.half!=null?'half damage':'no damage'}),' on success'+(c.half!=null?' ('+c.half+')':'')); bd.append(sv); }
+    if(miss) bd.append(el('div',{class:'pl',text:'(damage if it hits)'}));
+    box.append(bd);
+  } else if(c.save){ box.append(el('div',{class:'bd'},el('div',{class:'sv',style:'border:none;margin:0;padding:0'},el('span',{class:'dc',text:'DC '+c.save.dc}),c.save.abil+' save'))); }
+  const ft=el('div',{class:'ft'});
+  if(e.vis==='gm') ft.append(el('span',{class:'tag',text:role==='gm'?'🔒 GM only':'🔒 to GM'}));
+  if(e.cspec&&role!=='tip'&&(role==='gm'||(P.conn&&P.conn.open))) ft.append(el('button',{title:'Roll this again',text:'↻ Re-roll',onclick:()=>{ const cs=Object.assign({},e.cspec); if(role==='gm') doCard(cs,gmWho(e.pid||'gm'),null); else if(P.conn&&P.conn.open) sendNet({type:'roll',card:cs}); }}));
+  if(ft.children.length) box.append(ft);
+  w.append(box); return w;
+}
+/* presets */
+let PRES=(()=>{ try{ const a=JSON.parse(lsGet('vtt-presets')||'[]'); return Array.isArray(a)?a.slice(0,30):[]; }catch(e){ return []; } })();
+const savePres=()=>lsSet('vtt-presets',JSON.stringify(PRES));
+const CR={armed:null,edit:null,extra:0,force:false,ac:'',dc:null};
+const newPart=()=>({on:true,label:'',n:1,s:6,mod:0,type:'fire'});
+const newPreset=()=>({id:uid(),name:'',sub:'',atk:{on:false,bonus:0},save:{on:false,abil:'DEX',dc:15,half:'half'},crit:'std',parts:[newPart()],isNew:true});
+function cardGo(role,p,again){
+  const c={name:p.name,sub:p.sub,atk:p.atk.on?{on:true,bonus:p.atk.bonus,ac:CR.ac}:null,save:p.save.on?{on:true,abil:p.save.abil,dc:CR.dc==null?p.save.dc:CR.dc,half:p.save.half}:null,crit:p.crit,force:CR.force,extra:CR.extra,parts:p.parts.filter(x=>x.on),mode:DICE.mode,vis:DICE.vis};
+  const cs=cleanCard(c); if(!cs){ (role==='gm'?hint:pmsg)('Nothing to roll – switch on at least one damage part or the attack'); return; }
+  if(role==='gm') doCard(cs,gmWho(DICE.as),null); else if(P.conn&&P.conn.open) sendNet({type:'roll',card:cs}); else { pmsg('Not connected to the GM'); return; }
+  DICE.mode='n'; saveDice(); CR.extra=0; CR.force=false; again();
+}
+function renderCustom(host,role,again){
+  const box=el('div',{class:'cust'}); host.append(el('h4',{text:'Custom rolls'}),box);
+  const chips=el('div',{class:'chips'});
+  for(const p of PRES) chips.append(el('button',{class:CR.armed===p.id&&!CR.edit?'on':'',text:p.name,onclick:()=>{ CR.edit=null; CR.armed=CR.armed===p.id?null:p.id; CR.extra=0; CR.force=false; CR.ac=''; CR.dc=p.save.on?p.save.dc:null; again(); }}));
+  chips.append(el('button',{text:'＋ New',title:'Make a custom roll: dice, damage types, DC / attack',onclick:()=>{ CR.edit=newPreset(); CR.armed=null; again(); }}));
+  box.append(chips);
+  if(CR.edit){ renderBuilder(box,again); return; }
+  const p=PRES.find(x=>x.id===CR.armed); if(!p){ if(!PRES.length) box.append(el('div',{class:'hint',text:'Make a spell or attack once, then roll it with one click.'})); return; }
+  const pb=el('div',{class:'pbox'}); box.append(pb);
+  pb.append(el('b',{text:p.name}),p.sub?el('div',{class:'lab',text:p.sub}):null);
+  p.parts.forEach(pt=>{
+    const D=DTYPES[pt.type]||DTYPES.other, cb=el('input',{type:'checkbox',checked:pt.on}); cb.onchange=()=>{pt.on=cb.checked;savePres();};
+    pb.append(el('div',{class:'pr'},el('label',{style:'display:flex;gap:5px;align-items:center'},cb,D[0]+' '+(pt.label||D[2])+' '+(pt.n?pt.n+'d'+pt.s:'')+(pt.mod?(pt.n&&pt.mod>0?'+':'')+pt.mod:''))));
+  });
+  const ex=el('input',{type:'number',value:CR.extra,title:'Extra damage for this roll only (a feat, a feature, a spell…)'}); ex.oninput=()=>{CR.extra=+ex.value||0;};
+  pb.append(el('div',{class:'pr'},el('span',{class:'lab',text:'Extra damage +'}),ex));
+  const fr=el('div',{class:'pr'});
+  if(p.atk.on){ const ac=el('input',{type:'number',value:CR.ac,placeholder:'AC',title:'Target AC (blank = no compare)',style:'width:60px'}); ac.oninput=()=>{CR.ac=ac.value;}; fr.append(el('span',{class:'lab',text:'vs AC'}),ac); }
+  if(p.save.on){ const dc=el('input',{type:'number',value:CR.dc==null?p.save.dc:CR.dc,style:'width:60px'}); dc.oninput=()=>{CR.dc=+dc.value||0;}; fr.append(el('span',{class:'lab',text:p.save.abil+' DC'}),dc); }
+  const fc=el('input',{type:'checkbox',checked:CR.force}); fc.onchange=()=>{CR.force=fc.checked;}; fr.append(el('label',{title:'Roll the damage as a critical hit'},fc,' Crit'));
+  pb.append(fr);
+  const act=el('div',{class:'pr'},el('button',{text:'🎲 Roll',onclick:()=>cardGo(role,p,again)}),el('button',{text:'Edit',onclick:()=>{ CR.edit=JSON.parse(JSON.stringify(p)); again(); }}));
+  const del=el('span'); confirmBtn(del,'Delete',()=>{ PRES=PRES.filter(x=>x.id!==p.id); savePres(); CR.armed=null; again(); }); act.append(del);
+  pb.append(act);
+}
+function renderBuilder(box,again){
+  const ed=CR.edit, pb=el('div',{class:'pbox'}); box.append(pb);
+  const txt=(k,ph,mx)=>{ const i=el('input',{type:'text',value:ed[k]||'',placeholder:ph,maxlength:mx}); i.oninput=()=>{ed[k]=i.value;}; return i; };
+  const num=(o,k,w)=>{ const i=el('input',{type:'number',value:o[k],style:'width:'+(w||54)+'px'}); i.oninput=()=>{o[k]=+i.value||0;}; return i; };
+  const chk=(o,k)=>{ const i=el('input',{type:'checkbox',checked:!!o[k]}); i.onchange=()=>{o[k]=i.checked;again2();}; return i; };
+  const again2=()=>again();
+  pb.append(el('div',{class:'pr'},el('span',{class:'lab',text:'Name'}),txt('name','e.g. Fireball',40)));
+  pb.append(el('div',{class:'pr'},el('span',{class:'lab',text:'Info'}),txt('sub','e.g. Level 3 evocation · 20 ft radius',60)));
+  pb.append(el('div',{class:'pr'},el('label',{},chk(ed.atk,'on'),' Attack roll'),ed.atk.on?el('span',{},el('span',{class:'lab',text:' to hit + '}),num(ed.atk,'bonus')):null));
+  pb.append(el('div',{class:'pr'},el('label',{},chk(ed.save,'on'),' Saving throw')));
+  if(ed.save.on){
+    const ab=el('select'); for(const a of ABIL) ab.append(el('option',{value:a,text:a})); ab.value=ed.save.abil; ab.onchange=()=>{ed.save.abil=ab.value;};
+    const hf=el('select'); hf.append(el('option',{value:'half',text:'half damage'}),el('option',{value:'none',text:'no damage'})); hf.value=ed.save.half; hf.onchange=()=>{ed.save.half=hf.value;};
+    pb.append(el('div',{class:'pr'},ab,el('span',{class:'lab',text:'DC'}),num(ed.save,'dc'),el('span',{class:'lab',text:'success:'}),hf));
+  }
+  const cr=el('select',{title:'Standard: double the dice. Brutal: maximum of every die plus the rolled dice. A natural 20 on the attack, or the Crit box, triggers it.'}); cr.append(el('option',{value:'std',text:'Crit: standard (2× dice)'}),el('option',{value:'brutal',text:'Crit: brutal (max + roll)'})); cr.value=ed.crit; cr.onchange=()=>{ed.crit=cr.value;};
+  pb.append(el('div',{class:'pr'},cr));
+  pb.append(el('div',{class:'lab prt',text:'Damage – add every die type; switch a part off to skip it (e.g. a feat you only use sometimes)'}));
+  ed.parts.forEach((pt,i)=>{
+    const lab=el('input',{type:'text',value:pt.label,placeholder:'label (e.g. Sneak Attack)',maxlength:30}); lab.oninput=()=>{pt.label=lab.value;};
+    const sd=el('select'); for(const s of [4,6,8,10,12,20,100]) sd.append(el('option',{value:s,text:'d'+s})); sd.value=String(pt.s||6); sd.onchange=()=>{pt.s=+sd.value;};
+    const ty=el('select'); for(const k in DTYPES) ty.append(el('option',{value:k,text:DTYPES[k][0]+' '+DTYPES[k][2]})); ty.value=pt.type; ty.onchange=()=>{pt.type=ty.value;};
+    const on=el('input',{type:'checkbox',checked:pt.on,title:'Use this part'}); on.onchange=()=>{pt.on=on.checked;};
+    const rm=el('button',{text:'✖',title:'Remove this part',onclick:()=>{ ed.parts.splice(i,1); again(); }});
+    pb.append(el('div',{class:'pr'},on,lab,rm),el('div',{class:'pr'},num(pt,'n',46),sd,el('span',{class:'lab',text:'+'}),num(pt,'mod',46),ty));
+  });
+  if(ed.parts.length<8) pb.append(el('div',{class:'pr'},el('button',{text:'＋ Add damage part',onclick:()=>{ ed.parts.push(newPart()); again(); }})));
+  const sv=el('button',{text:'Save',onclick:()=>{
+    if(!ed.name.trim()){ hint('Give it a name'); return; }
+    if(!cleanCard({name:ed.name,atk:ed.atk,save:ed.save,parts:ed.parts})){ hint('Add a damage part or turn on the attack roll'); return; }
+    const o=JSON.parse(JSON.stringify(ed)); delete o.isNew; const i=PRES.findIndex(x=>x.id===o.id); if(i>=0) PRES[i]=o; else if(PRES.length<30) PRES.push(o);
+    savePres(); CR.edit=null; CR.armed=o.id; CR.dc=o.save.on?o.save.dc:null; again(); }});
+  pb.append(el('div',{class:'pr'},sv,el('button',{text:'Cancel',onclick:()=>{ CR.edit=null; again(); }})));
 }
 function renderDice(host,role){
   if(!host) return; host.innerHTML=''; host.classList.add('dice');
@@ -4017,23 +4351,44 @@ function renderDice(host,role){
   for(const s of [2,3,4,6,8,10,12,20,100,'F']) ds.append(el('option',{value:s,text:s==='F'?'dF':'d'+s}));
   ds.value=String(DICE.s);
   const md=el('input',{type:'number',min:-999,max:999,value:DICE.mod,title:'Modifier added to the total'});
-  const dco=el('input',{type:'checkbox',checked:!!DICE.dcOn}), dc=el('input',{type:'number',value:DICE.dc,title:'Target number: the roll succeeds if the total reaches it'});
-  const go=()=>{ DICE.n=+n.value||1; DICE.s=ds.value==='F'?'F':+ds.value; DICE.mod=+md.value||0; DICE.dcOn=dco.checked; DICE.dc=+dc.value||0; saveDice(); diceGo(role,{n:DICE.n,s:DICE.s,mod:DICE.mod,dc:DICE.dcOn?DICE.dc:null},DICE.as); };
+  const dco=el('input',{type:'checkbox',checked:!!DICE.dcOn}), dc=el('input',{type:'number',value:DICE.dc,title:'The roll succeeds if the total reaches it'}), tks=el('select',{title:'DC = a check or save. AC = an attack roll (natural 20 always hits, natural 1 always misses).'}); tks.append(el('option',{value:'dc',text:'DC'}),el('option',{value:'ac',text:'AC'})); tks.value=DICE.tk==='ac'?'ac':'dc'; tks.onchange=()=>{DICE.tk=tks.value;saveDice();};
+  const go=()=>{ DICE.n=+n.value||1; DICE.s=ds.value==='F'?'F':+ds.value; DICE.mod=+md.value||0; DICE.dcOn=dco.checked; DICE.dc=+dc.value||0; DICE.tk=tks.value; saveDice(); diceGo(role,{n:DICE.n,s:DICE.s,mod:DICE.mod,dc:DICE.dcOn?DICE.dc:null,tk:DICE.tk},DICE.as); };
   host.append(el('div',{class:'row'},n,ds,el('label',{text:'+'}),md));
-  host.append(el('div',{class:'row'},el('label',{},dco,' Target number'),dc));
+  host.append(el('div',{class:'row'},el('label',{},dco,' Target'),tks,dc));
   host.append(el('div',{class:'row'},el('button',{class:'primary',text:'Roll',onclick:go})));
   host.append(el('h4',{text:'Formula'}));
   const f=el('input',{type:'text',placeholder:'e.g. 2d6+3',value:DICE.f||''});
   const gof=()=>{ const m=/^\s*(\d{0,2})\s*d\s*(\d{1,4}|f)\s*([+-]\s*\d{1,3})?\s*$/i.exec(f.value); if(!m){ (role==='gm'?hint:pmsg)('Use a formula like 2d6+3'); return; }
-    DICE.f=f.value; saveDice(); diceGo(role,{n:+m[1]||1,s:/f/i.test(m[2])?'F':+m[2],mod:m[3]?+m[3].replace(/\s/g,''):0,dc:DICE.dcOn?DICE.dc:null},DICE.as); };
+    DICE.f=f.value; saveDice(); diceGo(role,{n:+m[1]||1,s:/f/i.test(m[2])?'F':+m[2],mod:m[3]?+m[3].replace(/\s/g,''):0,dc:DICE.dcOn?DICE.dc:null,tk:DICE.tk},DICE.as); };
   f.onkeydown=ev=>{ if(ev.key==='Enter') gof(); };
   host.append(el('div',{class:'row'},f,el('button',{text:'Roll',onclick:gof})));
-  if(role==='pl'){
-    host.append(el('h4',{text:'Last 10 rolls'}));
-    const lg=el('div',{}); rollList(P.rolls||[],'pl',lg); host.append(lg);
-  } else host.append(el('div',{class:'hint',style:'margin-top:8px',text:'Results are shown in the Inspector (right dock).'}));
+  renderCustom(host,role,again);
+  host.append(el('div',{class:'hint',style:'margin-top:8px',text:'Results are shown in the Inspector.'}));
 }
-function closePDice(){ if(pdice){ pdice.remove(); pdice=null; } }
+let pFold=lsGet('vtt-pinsp')==='fold';
+function renderPInsp(){
+  const h=$('pinsp'); if(!h||!IS_PLAYER) return;
+  const ae=document.activeElement, hadFocus=ae&&ae.id==='pchatIn'; h.innerHTML='';
+  const n=(P.rolls||[]).length, rem=!!P.remote;
+  h.classList.toggle('show',rem||n>0||!!pdice); h.classList.toggle('fold',pFold);
+  document.body.classList.toggle('pi-open',h.classList.contains('show')&&!pFold); document.body.classList.toggle('pi-fold',pFold);
+  const tab=rem?pTab:'rolls';
+  const head=el('div',{class:'rl-h',style:'cursor:default;gap:4px'});
+  if(pFold){
+    head.style.cursor='pointer'; head.title='Click to open'; head.append(el('span',{text:'▸ Inspector'+(pChatNew?' ●':'')}));
+    head.onclick=()=>{ pFold=false; lsSet('vtt-pinsp',''); renderPInsp(); };
+    h.append(head); return;
+  }
+  head.append(el('button',{class:tab==='rolls'?'on':'',text:'Rolls'+(n?' ('+n+')':''),onclick:()=>{pTab='rolls';lsSet('vtt-ptab','rolls');renderPInsp();}}));
+  if(rem) head.append(el('button',{class:tab==='chat'?'on':'',text:'Chat'+(pChatNew&&tab!=='chat'?' ●':''),onclick:()=>{pTab='chat';pChatNew=false;lsSet('vtt-ptab','chat');renderPInsp();}}));
+  if(tab==='rolls') head.append(el('button',{title:'Switch between full roll cards and compact lines',text:rollCompact?'Cards':'Compact',onclick:()=>{rollCompact=!rollCompact;lsSet('vtt-rcompact',rollCompact?'1':'0');renderPInsp();}}));
+  head.append(el('span',{class:'sp'}),el('button',{title:'Fold the inspector',text:'▾',onclick:()=>{pFold=true;lsSet('vtt-pinsp','fold');renderPInsp();}}));
+  h.append(head);
+  const body=el('div',{class:'pbody'}); h.append(body);
+  if(tab==='chat'){ pChatNew=false; body.append(chatBox('pl')); if(hadFocus) setTimeout(()=>{const i=$('pchatIn'); if(i) i.focus();},0); }
+  else rollList(P.rolls||[],'pl',body);
+}
+function closePDice(){ if(pdice){ pdice.remove(); pdice=null; renderPInsp(); } }
 function openPDice(){
   closePDice(); if(!P.me) return;
   const box=el('div',{id:'pdice'}); pdice=box; box.style.left='12px'; box.style.top='70px';
@@ -4046,7 +4401,7 @@ function openPDice(){
     hd.onpointerup=()=>{ hd.onpointermove=null; hd.onpointerup=null; };
   };
   const body=el('div',{}); box._body=body; box.append(hd,body); document.body.append(box);
-  renderDice(body,'pl');
+  renderDice(body,'pl'); renderPInsp();
 }
 
 if(IS_PLAYER) initPlayer(); else initGM();
