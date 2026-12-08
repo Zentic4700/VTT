@@ -240,6 +240,11 @@ body.remote #pmsg.show{display:block}
 #ptools .dopt select{background:#1b1713;color:#e8dcc0;border:1px solid #6b5a3a;border-radius:4px;font-size:13px}
 #ptext{position:absolute;z-index:90;background:rgba(20,17,13,.78);border:1px dashed #c9a24a;border-radius:3px;font-family:Lora,serif;font-weight:600;padding:0 4px;min-width:150px;outline:none}
 #pedit{position:fixed;z-index:95;width:290px;max-height:calc(100vh - 12px);overflow-y:auto;background:var(--panel);color:var(--ink);border:2px solid var(--ink);box-shadow:2px 3px 0 rgba(0,0,0,.35);border-radius:6px;padding:8px 10px;font-size:13px}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:30px!important;min-width:30px;height:16px;margin:0 6px 0 0;padding:0;border-radius:9px;border:1px solid var(--ink,#3a2c1a);background:rgba(120,100,70,.35);position:relative;cursor:pointer;vertical-align:middle;transition:background .15s}
+input[type=checkbox]::after{content:'';position:absolute;top:1px;left:1px;width:12px;height:12px;border-radius:50%;background:var(--ink,#3a2c1a);transition:left .15s,background .15s}
+input[type=checkbox]:checked{background:var(--gold,#c9a24a)}
+input[type=checkbox]:checked::after{left:15px;background:#fff8e6}
+input[type=checkbox]:focus-visible{outline:2px solid var(--gold,#c9a24a);outline-offset:1px}
 #pfx{position:fixed;z-index:94;width:300px;max-height:calc(100vh - 12px);overflow-y:auto;background:var(--panel);color:var(--ink);border:2px solid var(--ink);box-shadow:2px 3px 0 rgba(0,0,0,.35);border-radius:6px;padding:8px 10px;font-size:13px}
 #pfx .ph2{cursor:move;user-select:none;touch-action:none;display:flex;align-items:center;gap:6px;margin-bottom:4px}
 #pfx .ph2 .sp{flex:1}
@@ -343,7 +348,8 @@ body.remote #pmsg.show{display:block}
       <div class="row"><button id="bMap">Load map image</button><button id="bMapClear">Clear map</button></div>
       <input type="file" id="fMap" accept="image/*" hidden>
       <div class="hint" id="mapInfo"></div>
-      <div class="row" id="blankRow"><label>Blank map</label><input type="number" id="cols" min="5" max="200"> × <input type="number" id="rows" min="5" max="200"> sq</div>
+      <div class="row" id="blankRow"><label id="blankLbl">Map size</label><input type="number" id="cols" min="5" max="200"> × <input type="number" id="rows" min="5" max="200"> sq</div>
+      <div class="row tight"><label><input type="checkbox" id="autoFit"> Auto-fit new maps to</label><input type="number" id="autoCols" min="1" max="400" style="width:56px"> sq wide</div>
       <div class="row"><label>Grid size</label><input type="number" id="gSize" min="8" max="400"> px</div>
       <div class="row"><label>Offset</label><input type="number" id="gOx"> <input type="number" id="gOy"> px</div>
       <div class="row"><label>Per square</label><input type="number" id="ft" min="1" max="100"> ft</div>
@@ -436,7 +442,7 @@ body.remote #pmsg.show{display:block}
 <script>
 (()=>{
 'use strict';
-const VERSION='v0.32';
+const VERSION='v0.34';
 const IS_PLAYER=new URLSearchParams(location.search).get('view')==='player';
 document.body.classList.add(IS_PLAYER?'player':'gm');
 const $=id=>document.getElementById(id);
@@ -1022,7 +1028,7 @@ function drawToken(t,scene,assets,v,o){
   let topOff=0, botOff=0;
   if(t.maxHp>0&&(o.gm||mineHp||t.hpPub)){
     let hc=((o.gm&&S)?S.ui:scene.hpUi)||{}; if(o.hpUi) hc=Object.assign({},hc,o.hpUi); const hstyle=hc.hpStyle||'inside', ns={S:0.75,M:1,L:1.4,XL:1.9}[hc.hpNumSize]||1;
-    const showNum=!o.gm&&(mineHp||t.hpPub==='num'), f=clamp(t.hp/t.maxHp,0,1), col=f>0.5?'#4f9a4f':f>0.25?'#c9a24a':'#b04040', tx=t.hp+'/'+t.maxHp;
+    const showNum=o.gm?(S&&S.ui.hpGmNum!==false):(mineHp||t.hpPub==='num'), f=clamp(t.hp/t.maxHp,0,1), col=f>0.5?'#4f9a4f':f>0.25?'#c9a24a':'#b04040', tx=t.hp+'/'+t.maxHp;
     const fs=Math.max(10/v.s,d*0.2)*ns; ctx.font='700 '+fs+'px Lora,serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
     const badge=()=>{
       const tw=ctx.measureText(tx).width+fs*0.7, th=fs*1.35, bx2=cx+r*0.75-tw/2, by2=cy-r*0.95;
@@ -1099,7 +1105,7 @@ function render(){
       ctx.fillText('Waiting for the GM…',W/2,H/2); return;
     }
     if(P.black){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);return;}
-    {const v=pview(); draw(P.scene,P.assets,v,{gm:false,hpOwn:(P.remote&&P.hpOn&&P.me)?P.me.pid:null,ringOwn:(P.remote&&P.me)?P.me.pid:null,ringColor:P.me&&P.me.color,hpUi:P.remote?P.hpPref:null}); if(P.remote) drawPOverlay(v);}
+    {const v=pview(); draw(P.scene,P.assets,v,{gm:false,hpOwn:(P.remote&&P.hpOn&&P.me)?P.me.pid:null,ringOwn:(P.remote&&P.me)?P.me.pid:null,ringColor:P.me&&P.me.color,hpUi:null}); if(P.remote) drawPOverlay(v);}
   } else if(S){
     draw(cur(),S.assets,view,{gm:true,vis:{map:S.layers.map.vis,item:S.layers.item.vis,token:S.layers.token.vis,gm:S.layers.gm.vis}});
   }
@@ -1330,6 +1336,11 @@ function onRemote(m,conn){
     }
     return;
   }
+  if(m.type==='hpui'){
+    if(['inside','ring','top','bottom'].includes(m.hpStyle)) S.ui.hpStyle=m.hpStyle;
+    if(['S','M','L','XL'].includes(m.hpNumSize)) S.ui.hpNumSize=m.hpNumSize;
+    commit(); renderPlayers(); renderInspector(); requestRender(); return;
+  }
   if(m.type==='tpl'){
     if(S.ui.plDraw===false) return; const o=m.o||{};
     if(!['circle','cone','cube','line'].includes(o.shape)||!finite(o.x)||!finite(o.y)) return;
@@ -1397,7 +1408,8 @@ function renderPlayers(){
   stSel.onchange=()=>{S.ui.hpStyle=stSel.value;commit();requestRender();};
   const nsSel=el('select'); for(const [k,n] of [['S','Small'],['M','Medium'],['L','Large'],['XL','Extra large']]) nsSel.append(el('option',{value:k,text:n})); nsSel.value=S.ui.hpNumSize||'M';
   nsSel.onchange=()=>{S.ui.hpNumSize=nsSel.value;commit();requestRender();};
-  hpS.append(frow('Bar',stSel),frow('Numbers',nsSel)); h.append(hpS);
+  const gn=el('input',{type:'checkbox',checked:S.ui.hpGmNum!==false}); gn.onchange=()=>{S.ui.hpGmNum=gn.checked;commit();requestRender();};
+  hpS.append(frow('Bar',stSel),frow('Numbers',nsSel),el('div',{class:'row'},el('label',{class:'tightl',title:'Show the HP numbers on tokens in your GM view (players only see numbers where you allow it)'},gn,' Show numbers in GM view'))); h.append(hpS);
   const pls=el('div',{class:'sec'},el('h3',{},'Players',info('Players appear here the first time they join. Give a player a token under “Controlled by” in the Inspector, or approve their request when they ask. Several players can share a token.')));
   if(!S.players.length) pls.append(el('div',{class:'pnote',text:'No players yet – share the join link.'}));
   for(const pl of S.players){
@@ -1599,11 +1611,12 @@ function openPEdit(t,e){
     box.append(el('h4',{text:'HP display'}));
     const pub=el('select',{title:'What the other players see of this token’s HP'}); for(const [v,n] of [['','Hidden'],['bar','Bar only'],['num','Bar + numbers']]) pub.append(el('option',{value:v,text:n})); pub.value=t.hpPub||''; pub.onchange=()=>{t.hpPub=pub.value;send({hpPub:pub.value});};
     box.append(frow('Others see',pub));
-    const hs=el('select',{title:'How HP bars are drawn on your screen'}); for(const [v,n] of [['','GM default'],['inside','Inside the token'],['ring','Around the token (ring)'],['top','Above the token'],['bottom','Below the token']]) hs.append(el('option',{value:v,text:n})); hs.value=(P.hpPref&&P.hpPref.hpStyle)||'';
-    const hn=el('select',{title:'Size of the HP numbers on your screen'}); for(const [v,n] of [['','GM default'],['S','Small'],['M','Medium'],['L','Large'],['XL','Extra large']]) hn.append(el('option',{value:v,text:n})); hn.value=(P.hpPref&&P.hpPref.hpNumSize)||'';
-    const sv=()=>{ const o={}; if(hs.value) o.hpStyle=hs.value; if(hn.value) o.hpNumSize=hn.value; P.hpPref=Object.keys(o).length?o:null; lsSet('vtt-phpref',JSON.stringify(o)); requestRender(); };
+    const cur0=P.scene.hpUi||{};
+    const hs=el('select',{title:'How HP bars are drawn – the same for the GM and every player'}); for(const [v,n] of [['inside','Inside the token'],['ring','Around the token (ring)'],['top','Above the token'],['bottom','Below the token']]) hs.append(el('option',{value:v,text:n})); hs.value=cur0.hpStyle||'inside';
+    const hn=el('select',{title:'Size of the HP numbers – the same for the GM and every player'}); for(const [v,n] of [['S','Small'],['M','Medium'],['L','Large'],['XL','Extra large']]) hn.append(el('option',{value:v,text:n})); hn.value=cur0.hpNumSize||'M';
+    const sv=()=>{ P.scene.hpUi=Object.assign({},P.scene.hpUi,{hpStyle:hs.value,hpNumSize:hn.value}); sendNet({type:'hpui',hpStyle:hs.value,hpNumSize:hn.value}); requestRender(); };
     hs.onchange=sv; hn.onchange=sv;
-    box.append(frow('My bar',hs),frow('My numbers',hn),el('div',{class:'pnote',style:'color:var(--muted)',text:'“My bar / numbers” only change how you see HP on your own screen.'}));
+    box.append(frow('HP bar',hs),frow('Numbers',hn),el('div',{class:'pnote',style:'color:var(--muted)',text:'HP bar and numbers are shared: a change here shows for the GM and all players.'}));
     box.append(el('h4',{text:'Conditions'}));
     const wrap=el('div',{class:'conds'});
     for(const c of CONDS){
@@ -2683,8 +2696,10 @@ function syncMapUI(){
   $('gSize').value=g.size; $('gOx').value=g.ox; $('gOy').value=g.oy; $('ft').value=sc.ft;
   $('gShow').checked=g.show; $('gSnap').checked=g.snap; $('gColor').value=g.color; $('gAlpha').value=g.alpha;
   $('fogOn').checked=sc.fog.on;
-  $('blankRow').style.display=sc.map?'none':'flex';
-  $('cols').value=Math.round(sc.mapW/g.size); $('rows').value=Math.round(sc.mapH/g.size);
+  $('blankLbl').textContent=sc.map?'Map size':'Blank map';
+  const rd=v=>Math.round(v*10)/10;
+  $('cols').value=rd(sc.mapW/g.size); $('rows').value=rd(sc.mapH/g.size); $('rows').disabled=!!sc.map;
+  $('autoFit').checked=!!S.ui.autoFit; $('autoCols').value=S.ui.autoCols||30;
   $('mapInfo').textContent=sc.map?('Map image '+sc.mapW+' × '+sc.mapH+' px'):'No map image – blank parchment grid';
   $('sceneName').value=sc.name; $('sceneGroup').value=sc.group||'';
 }
@@ -3445,7 +3460,8 @@ async function initGM(){
     try{
       const url=await fileToDataURL(f), im=await loadImg(url), id=uid(), sc=cur();
       S.assets[id]=url; sc.map=id; sc.mapW=im.naturalWidth; sc.mapH=im.naturalHeight; sc.fog.ops=[]; sc.thumb=makeThumb(im);
-      syncMapUI(); renderScenes(); fitGM(); commit(); hint('Map loaded – set the grid size to match the map');
+      if(S.ui.autoFit){ sc.grid.size=clamp(Math.round(sc.mapW/(S.ui.autoCols||30)*100)/100,8,400); sc.grid.ox=0; sc.grid.oy=0; }
+      syncMapUI(); renderScenes(); fitGM(); commit(); hint(S.ui.autoFit?'Map loaded – grid fitted to '+(S.ui.autoCols||30)+' squares wide':'Map loaded – type the map’s width in squares under “Map size” to fit the grid');
     }catch(err){hint('Could not read that image');}
   };
   $('bMapClear').onclick=()=>{const sc=cur();sc.map=null;sc.thumb=null;sc.mapW=sc.grid.size*40;sc.mapH=sc.grid.size*28;syncMapUI();renderScenes();fitGM();commit();};
@@ -3456,8 +3472,10 @@ async function initGM(){
   });
   bindNum('gOx',(v,sc)=>{sc.grid.ox=v;}); bindNum('gOy',(v,sc)=>{sc.grid.oy=v;});
   bindNum('ft',(v,sc)=>{sc.ft=v;});
-  bindNum('cols',(v,sc)=>{if(!sc.map){sc.mapW=clamp(Math.round(v),5,200)*sc.grid.size;fitGM();}});
+  bindNum('cols',(v,sc)=>{ if(sc.map){ if(v>=1){ sc.grid.size=clamp(Math.round(sc.mapW/v*100)/100,8,400); sc.grid.ox=0; sc.grid.oy=0; $('gSize').value=sc.grid.size; $('gOx').value=0; $('gOy').value=0; $('rows').value=Math.round(sc.mapH/sc.grid.size*10)/10; } } else {sc.mapW=clamp(Math.round(v),5,200)*sc.grid.size;fitGM();} });
   bindNum('rows',(v,sc)=>{if(!sc.map){sc.mapH=clamp(Math.round(v),5,200)*sc.grid.size;fitGM();}});
+  $('autoFit').onchange=e=>{S.ui.autoFit=e.target.checked;dirty();};
+  $('autoCols').oninput=e=>{const v=parseFloat(e.target.value);if(v>=1){S.ui.autoCols=v;dirty();}};
   $('gShow').onchange=e=>{cur().grid.show=e.target.checked;commit();};
   $('gSnap').onchange=e=>{cur().grid.snap=e.target.checked;commit(false);};
   $('gColor').oninput=e=>{cur().grid.color=e.target.value;commit();};
