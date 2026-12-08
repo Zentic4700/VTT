@@ -569,7 +569,7 @@ body.picking #cv{cursor:crosshair!important}
 <script>
 (()=>{
 'use strict';
-const VERSION='v0.50';
+const VERSION='v0.51';
 const IS_PLAYER=new URLSearchParams(location.search).get('view')==='player';
 document.body.classList.add(IS_PLAYER?'player':'gm');
 const $=id=>document.getElementById(id);
@@ -4148,9 +4148,10 @@ function cleanCard(c){
   const parts=(Array.isArray(c.parts)?c.parts:[]).slice(0,8).map(p=>({label:str(p&&p.label,30),n:num(p&&p.n,0,30,0),s:[0,2,3,4,6,8,10,12,20,100].includes(+(p&&p.s))?+p.s:0,mod:num(p&&p.mod,-99,999,0),type:DTYPES[p&&p.type]?p.type:'other'})).filter(p=>(p.n>0&&p.s>0)||p.mod);
   if(parts.reduce((a,p)=>a+p.n,0)>60) return null;
   const a=c.atk&&c.atk.on?c.atk:null, atk=a?{on:true,bonus:num(a.bonus,-20,50,0),ac:(a.ac===''||a.ac==null||!isFinite(+a.ac))?null:num(a.ac,0,99,null)}:null;
+  const k=c.chk&&c.chk.on?c.chk:null, chk=k?{on:true,bonus:num(k.bonus,-30,60,0),dc:(k.dc===''||k.dc==null||!isFinite(+k.dc))?null:num(k.dc,0,99,null)}:null;
   const sv=c.save&&c.save.on?c.save:null, save=sv?{on:true,abil:ABIL.includes(sv.abil)?sv.abil:'DEX',dc:num(sv.dc,0,99,10),half:sv.half==='none'?'none':'half'}:null;
-  const out={name:str(c.name,40).trim()||'Roll',sub:str(c.sub,60),atk,save,crit:c.crit==='brutal'?'brutal':'std',force:!!c.force,extra:num(c.extra,-99,999,0),parts,mode:['a','d'].includes(c.mode)?c.mode:'n',vis:c.vis==='gm'?'gm':'all'};
-  return (!atk&&!parts.length&&!out.extra)?null:out;
+  const out={name:str(c.name,40).trim()||'Roll',sub:str(c.sub,60),atk,chk,save,crit:c.crit==='brutal'?'brutal':'std',force:!!c.force,extra:num(c.extra,-99,999,0),parts,mode:['a','d'].includes(c.mode)?c.mode:'n',vis:c.vis==='gm'?'gm':'all'};
+  return (!atk&&!chk&&!parts.length&&!out.extra)?null:out;
 }
 function execCard(c){
   let atk=null;
@@ -4160,15 +4161,21 @@ function execCard(c){
     const nat=k===20?'20':k===1?'1':'', total=k+c.atk.bonus;
     atk={dice:d,bonus:c.atk.bonus,total,nat,ac:c.atk.ac,ok:c.atk.ac==null?null:(nat==='20'?true:nat==='1'?false:total>=c.atk.ac)};
   }
+  let chk=null;
+  if(c.chk){
+    const a=rollDie(20); let k=a, d=[{v:a}];
+    if(c.mode!=='n'){ const b=rollDie(20); if(c.mode==='a'?b>a:b<a){k=b;d=[{v:b,o:a}];} else d=[{v:a,o:b}]; }
+    const total=k+c.chk.bonus; chk={dice:d,bonus:c.chk.bonus,total,nat:k===20?'20':k===1?'1':'',dc:c.chk.dc,ok:c.chk.dc==null?null:total>=c.chk.dc};
+  }
   const crit=!!(c.force||(atk&&atk.nat==='20')); const std=crit&&c.crit==='std';
   const parts=c.parts.map(p=>{ const cnt=p.n*(std?2:1), dice=[]; let sum=0; for(let i=0;i<cnt;i++){ const v=rollDie(p.s); dice.push(v); sum+=v; } const max=crit&&c.crit==='brutal'?p.n*p.s:0; return {label:p.label,type:p.type,n:p.n,s:p.s,mod:p.mod,dice,max,sum:sum+max+p.mod}; });
   if(c.extra) parts.push({label:'Bonus',type:parts[0]?parts[0].type:'other',n:0,s:0,mod:c.extra,dice:[],max:0,sum:c.extra});
   const total=Math.max(0,parts.reduce((x,p)=>x+p.sum,0));
-  return {atk,crit,parts,total,half:c.save&&c.save.half==='half'?Math.floor(total/2):null};
+  return {atk,chk,crit,parts,total,half:c.save&&c.save.half==='half'?Math.floor(total/2):null};
 }
 function doCard(cs,who,conn){
   const r=execCard(cs);
-  const e={id:uid(),who:who.name,color:who.color,pid:who.pid||'',vis:cs.vis,f:cs.name,total:(r.parts.length||!r.atk)?r.total:r.atk.total,card:Object.assign({name:cs.name,sub:cs.sub,save:cs.save,crit:cs.crit},r),cspec:cs};
+  const e={id:uid(),who:who.name,color:who.color,pid:who.pid||'',vis:cs.vis,f:cs.name,total:r.parts.length?r.total:(r.atk?r.atk.total:(r.chk?r.chk.total:r.total)),card:Object.assign({name:cs.name,sub:cs.sub,save:cs.save,crit:cs.crit},r),cspec:cs};
   ROLLS.unshift(e); ROLLS.length=Math.min(ROLLS.length,30);
   const msg={vtt:1,type:'roll',e};
   if(cs.vis==='all') send(msg); else if(conn) remoteSend(msg,conn);
@@ -4191,6 +4198,7 @@ function diceTxt(arr,max){
 }
 function partSum(c){ const m=new Map(); for(const p of c.parts) m.set(p.type,(m.get(p.type)||0)+p.sum); return [...m]; }
 function cardSummary(c){
+  if(!c.parts.length&&c.chk) return 'd20'+(c.chk.bonus?(c.chk.bonus>0?'+':'')+c.chk.bonus:'')+(c.chk.dc!=null?' vs DC '+c.chk.dc:'');
   return c.parts.map(p=>(p.n?p.n+'d'+p.s:'')+(p.mod?(p.mod>0?'+':'')+p.mod:'')+' '+(DTYPES[p.type]||DTYPES.other)[2].toLowerCase()).join(' + ')+(c.save?' · '+c.save.abil+' DC '+c.save.dc:'');
 }
 function compactCard(e){
@@ -4198,6 +4206,7 @@ function compactCard(e){
   const d=el('div',{class:'cc',style:'--tc:'+col+';background:'+col+'1a'});
   const tl=el('div',{},el('b',{text:e.who}),' '+c.name);
   if(c.atk){ tl.append(' – '); const ok=c.atk.ok; if(ok===true) tl.append(el('span',{class:'ok',text:'HIT'})); else if(ok===false) tl.append(el('span',{class:'no',text:'MISS'})); else tl.append(el('span',{text:'to hit '+c.atk.total})); if(c.atk.nat==='20') tl.append(' (NAT 20)'); else if(c.atk.nat==='1') tl.append(' (NAT 1)'); }
+  if(c.chk){ tl.append(' – '); const ok=c.chk.ok; if(ok===true) tl.append(el('span',{class:'ok',text:'SUCCESS'})); else if(ok===false) tl.append(el('span',{class:'no',text:'FAIL'})); else tl.append(el('span',{text:'check '+c.chk.total})); if(c.chk.nat==='20') tl.append(' (NAT 20)'); else if(c.chk.nat==='1') tl.append(' (NAT 1)'); }
   if(e.vis==='gm') tl.append(' 🔒');
   d.append(el('span',{class:'ci',text:D[0]}),el('div',{},tl,el('small',{text:cardSummary(c)||(c.atk?'attack roll':'')})),el('span',{class:'tot',style:'color:'+col,text:String(e.total)}));
   d.onmouseenter=()=>showCtip(e,d); d.onmouseleave=hideCtip; d.style.cursor='help';
@@ -4214,9 +4223,19 @@ function cardRow(e,role,full){
   if(rollCompact&&!full){ const w=el('div',{class:'cdw',style:'padding:3px 8px'}); w.append(compactCard(e)); return w; }
   const c=e.card, t=cardType(c), D=DTYPES[t]||DTYPES.other, col=D[1], w=el('div',{class:'cdw'}), box=el('div',{class:'cd'});
   const who=el('span',{class:'who',text:e.who});
-  if(!c.atk) box.append(el('div',{class:'hd',style:'background:'+col},el('span',{class:'ic',text:D[0]}),el('div',{},c.name,c.sub?el('small',{text:c.sub}):null),who));
+  if(!c.atk&&c.parts.length) box.append(el('div',{class:'hd',style:'background:'+col},el('span',{class:'ic',text:D[0]}),el('div',{},c.name,c.sub?el('small',{text:c.sub}):null),who));
   else box.append(el('div',{class:'hd dk'},el('div',{},c.name,c.sub?el('small',{text:c.sub}):null),who));
   const miss=c.atk&&c.atk.ok===false;
+  if(c.chk){
+    const a=c.chk, row=el('div',{class:'atk'+(a.ok===true?' hit':a.ok===false?' miss':'')});
+    const dd=el('span',{style:'font-size:13px;color:var(--muted)'},'d20 [');
+    a.dice.forEach(x=>{ dd.append(el('b',{style:'color:var(--ink)',text:String(x.v)})); if(x.o!==undefined) dd.append(' ',el('s',{style:'opacity:.85;text-decoration-color:#d9534f;text-decoration-thickness:2px',text:String(x.o)})); });
+    dd.append(']'+(a.bonus?(a.bonus>0?' +':' −')+Math.abs(a.bonus):'')+(a.dc!=null?' vs DC '+a.dc:''));
+    row.append(el('span',{class:'lbl',text:'CHECK'}),el('span',{class:'t',text:String(a.total)}),dd);
+    if(a.nat==='20') row.append(el('span',{class:'tag g',text:'NAT 20'})); if(a.nat==='1') row.append(el('span',{class:'tag r',text:'NAT 1'}));
+    if(a.ok!==null) row.append(el('span',{class:'res',text:a.ok?'SUCCESS':'FAIL'}));
+    box.append(row);
+  }
   if(c.atk){
     const a=c.atk, row=el('div',{class:'atk'+(a.ok===true?' hit':a.ok===false?' miss':'')});
     const dd=el('span',{style:'font-size:13px;color:var(--muted)'},'d20 [');
@@ -4252,20 +4271,21 @@ function cardRow(e,role,full){
 }
 /* presets */
 let PRES=(()=>{ try{ const a=JSON.parse(lsGet('vtt-presets')||'[]'); return Array.isArray(a)?a.slice(0,30):[]; }catch(e){ return []; } })();
+PRES.forEach(p=>{ p.chk=p.chk||{on:false,bonus:0}; });
 const savePres=()=>lsSet('vtt-presets',JSON.stringify(PRES));
-const CR={armed:null,edit:null,extra:0,force:false,ac:'',dc:null};
+const CR={armed:null,edit:null,extra:0,force:false,ac:'',dc:null,cdc:''};
 const newPart=()=>({on:true,label:'',n:1,s:6,mod:0,type:'fire'});
-const newPreset=()=>({id:uid(),name:'',sub:'',atk:{on:false,bonus:0},save:{on:false,abil:'DEX',dc:15,half:'half'},crit:'std',parts:[newPart()],isNew:true});
+const newPreset=()=>({id:uid(),name:'',sub:'',atk:{on:false,bonus:0},chk:{on:false,bonus:0},save:{on:false,abil:'DEX',dc:15,half:'half'},crit:'std',parts:[newPart()],isNew:true});
 function cardGo(role,p,again){
-  const c={name:p.name,sub:p.sub,atk:p.atk.on?{on:true,bonus:p.atk.bonus,ac:CR.ac}:null,save:p.save.on?{on:true,abil:p.save.abil,dc:CR.dc==null?p.save.dc:CR.dc,half:p.save.half}:null,crit:p.crit,force:CR.force,extra:CR.extra,parts:p.parts.filter(x=>x.on),mode:DICE.mode,vis:DICE.vis};
+  const c={name:p.name,sub:p.sub,atk:p.atk.on?{on:true,bonus:p.atk.bonus,ac:CR.ac}:null,chk:p.chk.on?{on:true,bonus:p.chk.bonus,dc:CR.cdc}:null,save:p.save.on?{on:true,abil:p.save.abil,dc:CR.dc==null?p.save.dc:CR.dc,half:p.save.half}:null,crit:p.crit,force:CR.force,extra:CR.extra,parts:p.parts.filter(x=>x.on),mode:DICE.mode,vis:DICE.vis};
   const cs=cleanCard(c); if(!cs){ (role==='gm'?hint:pmsg)('Nothing to roll – switch on at least one damage part or the attack'); return; }
   if(role==='gm') doCard(cs,gmWho(DICE.as),null); else if(P.conn&&P.conn.open) sendNet({type:'roll',card:cs}); else { pmsg('Not connected to the GM'); return; }
   DICE.mode='n'; saveDice(); CR.extra=0; CR.force=false; again();
 }
 function renderCustom(host,role,again){
-  const box=el('div',{class:'cust'}); host.append(el('h4',{text:'Custom rolls'}),box);
+  const box=el('div',{class:'cust'}); host.append(box);
   const chips=el('div',{class:'chips'});
-  for(const p of PRES) chips.append(el('button',{class:CR.armed===p.id&&!CR.edit?'on':'',text:p.name,onclick:()=>{ CR.edit=null; CR.armed=CR.armed===p.id?null:p.id; CR.extra=0; CR.force=false; CR.ac=''; CR.dc=p.save.on?p.save.dc:null; again(); }}));
+  for(const p of PRES) chips.append(el('button',{class:CR.armed===p.id&&!CR.edit?'on':'',text:p.name,onclick:()=>{ CR.edit=null; CR.armed=CR.armed===p.id?null:p.id; CR.extra=0; CR.force=false; CR.ac=''; CR.cdc=''; CR.dc=p.save.on?p.save.dc:null; again(); }}));
   chips.append(el('button',{text:'＋ New',title:'Make a custom roll: dice, damage types, DC / attack',onclick:()=>{ CR.edit=newPreset(); CR.armed=null; again(); }}));
   box.append(chips);
   if(CR.edit){ renderBuilder(box,again); return; }
@@ -4280,6 +4300,7 @@ function renderCustom(host,role,again){
   pb.append(el('div',{class:'pr'},el('span',{class:'lab',text:'Extra damage +'}),ex));
   const fr=el('div',{class:'pr'});
   if(p.atk.on){ const ac=el('input',{type:'number',value:CR.ac,placeholder:'AC',title:'Target AC (blank = no compare)',style:'width:60px'}); ac.oninput=()=>{CR.ac=ac.value;}; fr.append(el('span',{class:'lab',text:'vs AC'}),ac); }
+  if(p.chk.on){ const cd=el('input',{type:'number',value:CR.cdc,placeholder:'DC',title:'Target DC for the check (blank = no compare)',style:'width:60px'}); cd.oninput=()=>{CR.cdc=cd.value;}; fr.append(el('span',{class:'lab',text:'check DC'}),cd); }
   if(p.save.on){ const dc=el('input',{type:'number',value:CR.dc==null?p.save.dc:CR.dc,style:'width:60px'}); dc.oninput=()=>{CR.dc=+dc.value||0;}; fr.append(el('span',{class:'lab',text:p.save.abil+' DC'}),dc); }
   const fc=el('input',{type:'checkbox',checked:CR.force}); fc.onchange=()=>{CR.force=fc.checked;}; fr.append(el('label',{title:'Roll the damage as a critical hit'},fc,' Crit'));
   pb.append(fr);
@@ -4288,7 +4309,7 @@ function renderCustom(host,role,again){
   pb.append(act);
 }
 function renderBuilder(box,again){
-  const ed=CR.edit, pb=el('div',{class:'pbox'}); box.append(pb);
+  const ed=CR.edit, pb=el('div',{class:'pbox'}); box.append(pb); ed.chk=ed.chk||{on:false,bonus:0};
   const txt=(k,ph,mx)=>{ const i=el('input',{type:'text',value:ed[k]||'',placeholder:ph,maxlength:mx}); i.oninput=()=>{ed[k]=i.value;}; return i; };
   const num=(o,k,w)=>{ const i=el('input',{type:'number',value:o[k],style:'width:'+(w||54)+'px'}); i.oninput=()=>{o[k]=+i.value||0;}; return i; };
   const chk=(o,k)=>{ const i=el('input',{type:'checkbox',checked:!!o[k]}); i.onchange=()=>{o[k]=i.checked;again2();}; return i; };
@@ -4296,6 +4317,7 @@ function renderBuilder(box,again){
   pb.append(el('div',{class:'pr'},el('span',{class:'lab',text:'Name'}),txt('name','e.g. Fireball',40)));
   pb.append(el('div',{class:'pr'},el('span',{class:'lab',text:'Info'}),txt('sub','e.g. Level 3 evocation · 20 ft radius',60)));
   pb.append(el('div',{class:'pr'},el('label',{},chk(ed.atk,'on'),' Attack roll'),ed.atk.on?el('span',{},el('span',{class:'lab',text:' to hit + '}),num(ed.atk,'bonus')):null));
+  pb.append(el('div',{class:'pr'},el('label',{},chk(ed.chk,'on'),' Check roll (d20)'),ed.chk.on?el('span',{},el('span',{class:'lab',text:' + '}),num(ed.chk,'bonus')):null));
   pb.append(el('div',{class:'pr'},el('label',{},chk(ed.save,'on'),' Saving throw')));
   if(ed.save.on){
     const ab=el('select'); for(const a of ABIL) ab.append(el('option',{value:a,text:a})); ab.value=ed.save.abil; ab.onchange=()=>{ed.save.abil=ab.value;};
@@ -4316,10 +4338,64 @@ function renderBuilder(box,again){
   if(ed.parts.length<8) pb.append(el('div',{class:'pr'},el('button',{text:'＋ Add damage part',onclick:()=>{ ed.parts.push(newPart()); again(); }})));
   const sv=el('button',{text:'Save',onclick:()=>{
     if(!ed.name.trim()){ hint('Give it a name'); return; }
-    if(!cleanCard({name:ed.name,atk:ed.atk,save:ed.save,parts:ed.parts})){ hint('Add a damage part or turn on the attack roll'); return; }
+    if(!cleanCard({name:ed.name,atk:ed.atk,chk:ed.chk,save:ed.save,parts:ed.parts})){ hint('Add a damage part, an attack roll or a check roll'); return; }
     const o=JSON.parse(JSON.stringify(ed)); delete o.isNew; const i=PRES.findIndex(x=>x.id===o.id); if(i>=0) PRES[i]=o; else if(PRES.length<30) PRES.push(o);
     savePres(); CR.edit=null; CR.armed=o.id; CR.dc=o.save.on?o.save.dc:null; again(); }});
   pb.append(el('div',{class:'pr'},sv,el('button',{text:'Cancel',onclick:()=>{ CR.edit=null; again(); }})));
+}
+
+/* ---------- checks: saves, skills, ability checks (v0.51) ---------- */
+const SKILLS=[['Acrobatics','DEX'],['Animal Handling','WIS'],['Arcana','INT'],['Athletics','STR'],['Deception','CHA'],['History','INT'],['Insight','WIS'],['Intimidation','CHA'],['Investigation','INT'],['Medicine','WIS'],['Nature','INT'],['Perception','WIS'],['Performance','CHA'],['Persuasion','CHA'],['Religion','INT'],['Sleight of Hand','DEX'],['Stealth','DEX'],['Survival','WIS']];
+const ABN={STR:'Strength',DEX:'Dexterity',CON:'Constitution',INT:'Intelligence',WIS:'Wisdom',CHA:'Charisma'};
+let SHEETS=(()=>{ try{ const o=JSON.parse(lsGet('vtt-sheets')||'{}'); return o&&typeof o==='object'?o:{}; }catch(e){ return {}; } })();
+const saveSheets=()=>lsSet('vtt-sheets',JSON.stringify(SHEETS));
+const CHK={extra:0,dc:'',edit:false};
+function sheetOf(role){
+  const k=role==='gm'?(DICE.as||'gm'):'me';
+  if(!SHEETS[k]) SHEETS[k]={ab:{STR:10,DEX:10,CON:10,INT:10,WIS:10,CHA:10},pb:2,sv:{},sk:{}};
+  const sh=SHEETS[k]; sh.ab=sh.ab||{}; sh.sv=sh.sv||{}; sh.sk=sh.sk||{}; for(const a of ABIL) if(!isFinite(+sh.ab[a])) sh.ab[a]=10; if(!isFinite(+sh.pb)) sh.pb=2; return sh;
+}
+const amod=(sh,a)=>Math.floor(((+sh.ab[a]||10)-10)/2);
+const svmod=(sh,a)=>amod(sh,a)+(sh.sv[a]?+sh.pb:0);
+const skmod=(sh,n,a)=>amod(sh,a)+(sh.sk[n]===2?2*sh.pb:sh.sk[n]===1?+sh.pb:0);
+const sgn=n=>(n>=0?'+':'−')+Math.abs(n);
+function checkGo(role,name,sub,bonus,dc,again){
+  const cs=cleanCard({name,sub,chk:{on:true,bonus:bonus,dc:dc},mode:DICE.mode,vis:DICE.vis});
+  if(!cs) return;
+  if(role==='gm') doCard(cs,gmWho(DICE.as),null); else if(P.conn&&P.conn.open) sendNet({type:'roll',card:cs}); else { pmsg('Not connected to the GM'); return; }
+  DICE.mode='n'; saveDice(); CHK.extra=0; again();
+}
+function renderChecks(host,role,again){
+  const sh=sheetOf(role), box=el('div',{class:'cust'}); host.append(box);
+  if(role==='gm'){ const w=gmWho(DICE.as); box.append(el('div',{class:'lab',style:'margin:4px 0',text:'Sheet for: '+w.name+' – "Roll as" keeps one per player'})); }
+  const abr=el('div',{class:'grid',style:'grid-template-columns:repeat(3,1fr)'});
+  for(const a of ABIL){
+    const i=el('input',{type:'number',min:1,max:30,value:sh.ab[a],style:'width:46px',title:ABN[a]+' score'}); i.onchange=()=>{ sh.ab[a]=+i.value||10; saveSheets(); again(); };
+    abr.append(el('div',{style:'display:flex;align-items:center;gap:3px;font-size:12px'},el('span',{class:'lab',text:a}),i,el('b',{text:sgn(amod(sh,a))})));
+  }
+  box.append(abr);
+  const pb=el('input',{type:'number',min:0,max:10,value:sh.pb,style:'width:46px'}); pb.onchange=()=>{ sh.pb=+pb.value||0; saveSheets(); again(); };
+  const dc=el('input',{type:'number',value:CHK.dc,placeholder:'DC',title:'Target DC (blank = no compare)',style:'width:56px'}); dc.oninput=()=>{CHK.dc=dc.value;};
+  const ex=el('input',{type:'number',value:CHK.extra,title:'Extra bonus for the next roll only (Bless, Guidance as a flat number…)',style:'width:56px'}); ex.oninput=()=>{CHK.extra=+ex.value||0;};
+  box.append(el('div',{class:'pr'},el('span',{class:'lab',text:'Proficiency +'}),pb),el('div',{class:'pr'},el('span',{class:'lab',text:'Target DC'}),dc,el('span',{class:'lab',text:'Extra +'}),ex));
+  const eb=el('input',{type:'checkbox',checked:CHK.edit}); eb.onchange=()=>{CHK.edit=eb.checked;again();};
+  box.append(el('div',{class:'pr'},el('label',{title:'While on, clicking a save or skill cycles its proficiency instead of rolling'},eb,' Edit proficiencies')));
+  const go=(name,sub,bonus)=>checkGo(role,name,sub,bonus+CHK.extra,CHK.dc,again);
+  const pm=v=>v===2?'◎ ':v===1?'● ':'○ ';
+  box.append(el('h4',{text:'Saving throws'}));
+  const g1=el('div',{class:'grid',style:'grid-template-columns:repeat(2,1fr)'});
+  for(const a of ABIL) g1.append(el('button',{text:pm(sh.sv[a]?1:0)+a+' '+sgn(svmod(sh,a)),title:ABN[a]+' saving throw',onclick:()=>{ if(CHK.edit){ sh.sv[a]=!sh.sv[a]; saveSheets(); again(); } else go(ABN[a]+' save','Saving throw',svmod(sh,a)); }}));
+  box.append(g1);
+  box.append(el('h4',{text:'Skills'}));
+  const g2=el('div',{class:'grid',style:'grid-template-columns:repeat(2,1fr)'});
+  for(const [n,a] of SKILLS) g2.append(el('button',{style:'font-size:12px;padding:5px 2px',text:pm(sh.sk[n]||0)+n+' '+sgn(skmod(sh,n,a)),title:n+' ('+a+')'+' – ○ none, ● proficient, ◎ expertise',onclick:()=>{ if(CHK.edit){ sh.sk[n]=((sh.sk[n]||0)+1)%3; saveSheets(); again(); } else go(n,ABN[a]+' ('+n+') check',skmod(sh,n,a)); }}));
+  box.append(g2);
+  box.append(el('h4',{text:'Ability checks'}));
+  const g3=el('div',{class:'grid',style:'grid-template-columns:repeat(3,1fr)'});
+  for(const a of ABIL) g3.append(el('button',{text:a+' '+sgn(amod(sh,a)),title:ABN[a]+' check',onclick:()=>{ if(!CHK.edit) go(ABN[a]+' check','Ability check',amod(sh,a)); }}));
+  box.append(g3);
+  box.append(el('h4',{text:'Other'}));
+  box.append(el('div',{class:'pr'},el('button',{text:'Initiative '+sgn(amod(sh,'DEX')),title:'Dexterity check',onclick:()=>go('Initiative','Dexterity check',amod(sh,'DEX'))}),el('button',{text:'Death save',title:'d20 against DC 10',onclick:()=>checkGo(role,'Death save','Death saving throw',0,10,again)})));
 }
 function renderDice(host,role){
   if(!host) return; host.innerHTML=''; host.classList.add('dice');
@@ -4327,10 +4403,6 @@ function renderDice(host,role){
   const segBtns=(items,get,set)=>{ const d=el('div',{class:'seg'}); for(const [v,t,tt] of items){ d.append(el('button',{class:get()===v?'on':'',text:t,title:tt||'',onclick:()=>{set(v);saveDice();again();}})); } return d; };
   host.append(el('h4',{text:'Roll'}));
   host.append(segBtns([['n','Normal','Roll once'],['a','Advantage','Roll each die twice, keep the highest'],['d','Disadvantage','Roll each die twice, keep the lowest']],()=>DICE.mode,v=>DICE.mode=v));
-  const cs=el('select',{title:'Critical hit: Standard = roll double the dice. Brutal = the maximum of every die plus the rolled dice. Modifiers are never doubled.'});
-  for(const [v,t] of [['','Crit: off'],['std','Crit: standard (2× dice)'],['brutal','Crit: brutal (max + roll)']]) cs.append(el('option',{value:v,text:t}));
-  cs.value=DICE.crit; cs.onchange=()=>{DICE.crit=cs.value;saveDice();};
-  host.append(el('div',{class:'row'},cs));
   const vs=el('select',{title:role==='gm'?'Who sees the result':'Who sees your result'});
   if(role==='gm') for(const [v,t] of [['all','Show to everyone'],['gm','Secret (GM only)']]) vs.append(el('option',{value:v,text:t}));
   else for(const [v,t] of [['all','Show to everyone'],['gm','GM only']]) vs.append(el('option',{value:v,text:t}));
@@ -4342,6 +4414,14 @@ function renderDice(host,role){
     as.value=S.players.some(p=>p.id===DICE.as)?DICE.as:'gm'; DICE.as=as.value; as.onchange=()=>{DICE.as=as.value;saveDice();};
     host.append(el('div',{class:'row'},el('label',{text:'Roll as'}),as));
   }
+  const sub=['dice','checks','custom'].includes(DICE.sub)?DICE.sub:'dice';
+  const st=el('div',{class:'seg dsub'}); for(const [k,t,tt] of [['dice','Dice','Basic, advanced and formula rolls'],['checks','Checks','Saves, skills and ability checks'],['custom','Custom','Spells, attacks and other saved rolls']]) st.append(el('button',{class:sub===k?'on':'',text:t,title:tt,onclick:()=>{DICE.sub=k;saveDice();again();}}));
+  host.append(st);
+  if(sub==='dice'){
+  const cs=el('select',{title:'Critical hit: Standard = roll double the dice. Brutal = the maximum of every die plus the rolled dice. Modifiers are never doubled.'});
+  for(const [v,t] of [['','Crit: off'],['std','Crit: standard (2× dice)'],['brutal','Crit: brutal (max + roll)']]) cs.append(el('option',{value:v,text:t}));
+  cs.value=DICE.crit; cs.onchange=()=>{DICE.crit=cs.value;saveDice();};
+  host.append(el('div',{class:'row'},cs));
   host.append(el('h4',{text:'Basic roll'}));
   const g=el('div',{class:'grid'});
   for(const s of [4,6,8,10,12,20,100,'F']) g.append(el('button',{text:s==='F'?'dF':'D'+s,title:s==='F'?'Fudge die (−1, 0, +1)':'Roll 1d'+s,onclick:()=>diceGo(role,{n:1,s,mod:0,dc:null},DICE.as)}));
@@ -4362,7 +4442,8 @@ function renderDice(host,role){
     DICE.f=f.value; saveDice(); diceGo(role,{n:+m[1]||1,s:/f/i.test(m[2])?'F':+m[2],mod:m[3]?+m[3].replace(/\s/g,''):0,dc:DICE.dcOn?DICE.dc:null,tk:DICE.tk},DICE.as); };
   f.onkeydown=ev=>{ if(ev.key==='Enter') gof(); };
   host.append(el('div',{class:'row'},f,el('button',{text:'Roll',onclick:gof})));
-  renderCustom(host,role,again);
+  } else if(sub==='checks') renderChecks(host,role,again);
+  else renderCustom(host,role,again);
   host.append(el('div',{class:'hint',style:'margin-top:8px',text:'Results are shown in the Inspector.'}));
 }
 let pFold=lsGet('vtt-pinsp')==='fold';
