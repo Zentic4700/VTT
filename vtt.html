@@ -443,7 +443,7 @@ body.picking #cv{cursor:crosshair!important}
 <script>
 (()=>{
 'use strict';
-const VERSION='v0.37';
+const VERSION='v0.38';
 const IS_PLAYER=new URLSearchParams(location.search).get('view')==='player';
 document.body.classList.add(IS_PLAYER?'player':'gm');
 const $=id=>document.getElementById(id);
@@ -2738,7 +2738,7 @@ function renderLayers(){
   $('dLayerNote').textContent='→ '+LAYERS.find(l=>l[0]===S.activeLayer)[1]+' layer';
 }
 const LAYER_BAR={
-  map:['ping','reveal','hide','pen','line','rect','ellipse','text','erase','bUndo','bRedo'],
+  map:['select','ping','measure','bRuler','reveal','hide','pen','line','rect','ellipse','text','erase','bUndo','bRedo'],
   item:['select','door','ping','pen','line','rect','ellipse','text','erase','bUndo','bRedo'],
   token:['select','ping','measure','bRuler','pen','line','rect','ellipse','text','erase','bUndo','bRedo']
 };
