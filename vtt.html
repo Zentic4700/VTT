@@ -443,7 +443,7 @@ body.picking #cv{cursor:crosshair!important}
 <script>
 (()=>{
 'use strict';
-const VERSION='v0.35';
+const VERSION='v0.36';
 const IS_PLAYER=new URLSearchParams(location.search).get('view')==='player';
 document.body.classList.add(IS_PLAYER?'player':'gm');
 const $=id=>document.getElementById(id);
@@ -1298,7 +1298,7 @@ function onRemote(m,conn){
     }
     const mv=conn.mv; conn.mv=null; if(!mv||mv.id!==t.id) return;
     const to={x:t.x+h,y:t.y+h}; commit();
-    if(inCur&&Math.hypot(to.x-mv.from.x,to.y-mv.from.y)>1) checkTriggers([{tok:t,from:mv.from,to}],new Set([t.id]));
+    if(Math.hypot(to.x-mv.from.x,to.y-mv.from.y)>1){ TS=inCur?null:sc; try{ checkTriggers([{tok:t,from:mv.from,to}],new Set([t.id])); } finally{ TS=null; } }
     return;
   }
   if(m.type==='ping'){
@@ -2894,7 +2894,7 @@ function uniqueNameIn(scene,base){
   return (exact||max)?base+' '+(max+1):base;
 }
 function sendToScene(objs,targetId,move,at){
-  const dst=S.scenes.find(s=>s.id===targetId), src=cur(); if(!dst||dst===src||!objs.length) return;
+  const dst=S.scenes.find(s=>s.id===targetId), src=tcur(); if(!dst||dst===src||!objs.length) return;
   const g0=src.grid.size, g1=dst.grid.size, bb=bboxOf(objs,g0), k=g1/g0, gd=dst.grid;
   const a0=at?{x:at.x-bb.w*k/2,y:at.y-bb.h*k/2}:{x:dst.mapW/2-bb.w*k/2,y:dst.mapH/2-bb.h*k/2};
   const a=gd.snap?{x:gd.ox+Math.round((a0.x-gd.ox)/g1)*g1,y:gd.oy+Math.round((a0.y-gd.oy)/g1)*g1}:a0;
@@ -3104,10 +3104,12 @@ function touchDoor(d,tok){
   hint((tok.name||'Token')+' is at “'+(d.name||'Door')+'”');
 }
 let pickRoomId=null, pickLinkId=null, pickLinkMode='hide';
+let TS=null;
+const tcur=()=>TS||cur();
 function checkTriggers(moves,skip){
-  const sc=cur(), g=sc.grid.size, ft=sc.ft;
+  const sc=tcur(), g=sc.grid.size, ft=sc.ft;
   const traps=sc.objects.filter(o=>(o.kind==='prop'||o.kind==='template')&&o.trig&&o.trig.on&&o.trig.state==='armed'&&!(skip&&skip.has(o.id)));
-  const doors=sc.objects.filter(o=>o.kind==='prop'&&o.door&&!o.open&&(o.touch||'ask')!=='off'&&!(skip&&skip.has(o.id)));
+  const doors=TS?[]:sc.objects.filter(o=>o.kind==='prop'&&o.door&&!o.open&&(o.touch||'ask')!=='off'&&!(skip&&skip.has(o.id)));
   for(const m of moves) for(const d of doors){
     if(d.twho&&groupOf(m.tok)!==d.twho) continue;
     if(!footHit(d,m.from,g,ft)&&footHit(d,m.to,g,ft)) touchDoor(d,m.tok);
@@ -3170,7 +3172,7 @@ function drawDestMarkers(ctx,scene,v,o){
   if(flashDest||mk.some(m=>m.sel)) setTimeout(requestRender,60);
 }
 function trigDesc(tr){
-  const t=tr.trig, sc=cur(), f=id=>sc.objects.find(o=>o.id===id);
+  const t=tr.trig, sc=tcur(), f=id=>sc.objects.find(o=>o.id===id);
   if(t.act==='toggle'){const x=f(t.target); return x?(x.door?(t.tmode==='show'?'Open ':t.tmode==='hide'?'Close ':'Open / close '):(t.tmode==='show'?'Show ':t.tmode==='hide'?'Hide ':'Show / hide '))+'“'+(x.name||'object')+'”':'Target missing';}
   if(t.act==='teleport'){const x=f(t.target); return t.pt?'Teleport to '+cellName(sc,t.pt):x?'Teleport to “'+(x.name||'spot')+'”':'Destination missing';}
   if(t.act==='scene'){const d=S.scenes.find(z=>z.id===t.tscene); return d?'Send to scene “'+d.name+'”':'Scene missing';}
@@ -3180,11 +3182,11 @@ function trigDesc(tr){
 function fireTrap(tr,tok){
   if(tr.trig.ask===false){ runTrap(tr,tok); return; }
   if(trips.some(t=>t.trap===tr.id&&t.tok===tok.id)) return;
-  trips.push({trap:tr.id,tok:tok.id,tokName:tok.name||'Token'}); renderTrips();
+  trips.push({trap:tr.id,tok:tok.id,tokName:tok.name||'Token',scene:tcur().id}); renderTrips();
   hint((tok.name||'Token')+' entered “'+(tr.name||'Trap')+'”');
 }
 function runTrap(tr,tok){
-  const t=tr.trig, sc=cur(), g=sc.grid.size, f=id=>sc.objects.find(o=>o.id===id), fin=()=>{ if(t.once!==false) t.state='fired'; };
+  const t=tr.trig, sc=tcur(), g=sc.grid.size, f=id=>sc.objects.find(o=>o.id===id), fin=()=>{ if(t.once!==false) t.state='fired'; };
   const drop=()=>{trips=trips.filter(x=>x.trap!==tr.id||(tok&&x.tok!==tok.id)); renderTrips();};
   if(t.act==='toggle'){
     const x=f(t.target); if(!x){hint('This trigger’s target is missing – pick one in the Inspector');return;}
@@ -3240,13 +3242,14 @@ function renderTrips(){
         el('div',{class:'tb'},btn('Open ✔',()=>{toggleDoor([d],true);hint(t.tokName+' opened “'+(d.name||'Door')+'”');}),btn('Ignore ✖',()=>{trips=trips.filter(x=>x!==t);renderTrips();}))));
       continue;
     }
-    const sc=cur(), tr=sc.objects.find(o=>o.id===t.trap), tk=sc.objects.find(o=>o.id===t.tok); if(!tr) continue;
+    const sc=S.scenes.find(z=>z.id===t.scene)||cur(), other=sc!==cur(), tr=sc.objects.find(o=>o.id===t.trap), tk=sc.objects.find(o=>o.id===t.tok); if(!tr) continue;
+    const run=(a,b)=>{ TS=other?sc:null; try{ runTrap(a,b); }finally{ TS=null; } };
     const lines=(tr.stats||[]).filter(r=>r.k||r.v).map(r=>(r.k?r.k+': ':'')+r.v).join('\n'), note=(tr.notes||'').trim(), act=trigDesc(tr);
     const lbl={reveal:(tr.hidden||tr.layer==='gm')?'Reveal ✔':'OK ✔',toggle:'Do it ✔',teleport:'Teleport ✔',scene:'Send ✔',ping:'Ping ✔'}[tr.trig.act]||'OK ✔';
     h.append(el('div',{class:'trip'},
-      el('div',{class:'tt',title:'Click to centre the view on it',text:'⚠ '+t.tokName+' → '+(tr.name||'Trap'),onclick:()=>focusObj(tr)}),
+      el('div',{class:'tt',title:'Click to centre the view on it',text:'⚠ '+t.tokName+' → '+(tr.name||'Trap')+(other?' ('+sc.name+')':''),onclick:()=>{ if(other) switchScene(sc.id); focusObj(tr); }}),
       (act||lines||note)?el('div',{class:'ts',text:[act&&tr.trig.act!=='reveal'?'→ '+act:'',lines,note].filter(Boolean).join('\n')}):null,
-      el('div',{class:'tb'},btn(lbl,()=>{ if(!tk&&(tr.trig.act==='teleport'||tr.trig.act==='scene')){trips=trips.filter(x=>x!==t);renderTrips();return;} runTrap(tr,tk||{name:t.tokName}); }),btn('Ignore ✖',()=>{trips=trips.filter(x=>x!==t);renderTrips();}))));
+      el('div',{class:'tb'},btn(lbl,()=>{ if(!tk&&(tr.trig.act==='teleport'||tr.trig.act==='scene')){trips=trips.filter(x=>x!==t);renderTrips();return;} run(tr,tk||{name:t.tokName}); }),btn('Ignore ✖',()=>{trips=trips.filter(x=>x!==t);renderTrips();}))));
   }
 }
 
