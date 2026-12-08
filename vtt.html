@@ -443,7 +443,7 @@ body.picking #cv{cursor:crosshair!important}
 <script>
 (()=>{
 'use strict';
-const VERSION='v0.36';
+const VERSION='v0.37';
 const IS_PLAYER=new URLSearchParams(location.search).get('view')==='player';
 document.body.classList.add(IS_PLAYER?'player':'gm');
 const $=id=>document.getElementById(id);
@@ -632,7 +632,7 @@ function distSeg(p,a,b){
   let t=l?((p.x-a[0])*dx+(p.y-a[1])*dy)/l:0; t=clamp(t,0,1);
   return Math.hypot(p.x-(a[0]+t*dx),p.y-(a[1]+t*dy));
 }
-function hitObj(o,p,g,tol){
+function hitObj(o,p,g,tol,inner){
   if(o.kind==='template') return Math.hypot(p.x-o.x,p.y-o.y)<=Math.max(g*0.3,tol*2);
   if(o.kind==='token'){const r=o.size*g/2,dx=p.x-o.x-r,dy=p.y-o.y-r;return dx*dx+dy*dy<=r*r;}
   if(o.kind==='prop'){
@@ -641,7 +641,7 @@ function hitObj(o,p,g,tol){
     const q=doorLocal(o,lx,ly,w);
     return Math.abs(q[0])<=w/2+(o.door?tol:0)&&Math.abs(q[1])<=Math.max(h/2,o.door?tol:0);
   }
-  if(o.kind==='text'){const b=objBox(o,g);return p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;}
+  if(o.kind==='text'){const b=objBox(o,g),pd=tol*0.8;return p.x>=b.x-pd&&p.x<=b.x+b.w+pd&&p.y>=b.y-pd&&p.y<=b.y+b.h+pd;}
   const tl=tol+o.width/2, pts=o.pts;
   if(o.shape==='pen'||o.shape==='line'){
     if(pts.length===1) return Math.hypot(p.x-pts[0][0],p.y-pts[0][1])<=tl;
@@ -653,12 +653,12 @@ function hitObj(o,p,g,tol){
   if(o.shape==='rect'){
     const outer=p.x>=x0-tl&&p.x<=x1+tl&&p.y>=y0-tl&&p.y<=y1+tl;
     if(!outer) return false;
-    if(o.fill) return true;
+    if(o.fill||inner) return true;
     return !(p.x>x0+tl&&p.x<x1-tl&&p.y>y0+tl&&p.y<y1-tl);
   }
   const cx=(x0+x1)/2,cy=(y0+y1)/2,rx=Math.max(1,(x1-x0)/2),ry=Math.max(1,(y1-y0)/2);
   const n=Math.hypot((p.x-cx)/rx,(p.y-cy)/ry);
-  if(o.fill) return n<=1+tl/Math.min(rx,ry);
+  if(o.fill||inner) return n<=1+tl/Math.min(rx,ry);
   return Math.abs(n-1)*Math.min(rx,ry)<=tl;
 }
 function hiddenShown(o){
@@ -669,12 +669,12 @@ function hiddenShown(o){
 function moveObj(o,dx,dy){ if(o.kind==='draw') o.pts=o.pts.map(p=>[p[0]+dx,p[1]+dy]); else {o.x+=dx;o.y+=dy;} }
 const pickable=L=>{const st=S.layers[L];return st.vis&&!st.lock&&(!S.ui.strict||L===S.activeLayer);};
 function hitObject(p){
-  const sc=cur(),g=sc.grid.size,tol=6/view.s;
+  const sc=cur(),g=sc.grid.size,tol=9/view.s;
   for(const L of HIT_ORDER){
     if(!pickable(L)) continue;
     for(let i=sc.objects.length-1;i>=0;i--){
       const o=sc.objects[i]; if(o.layer!==L||o.kind==='template'||!hiddenShown(o)) continue;
-      if(hitObj(o,p,g,tol)) return o;
+      if(hitObj(o,p,g,tol,selIds.includes(o.id))) return o;
     }
   }
   for(const L of HIT_ORDER){
@@ -1736,7 +1736,7 @@ function setupRemoteInput(){
         if(P.me.lock){ pmsg('The GM has locked movement'); return; }
         const h=t.size*g/2; pdrag={t:'tok',o:t,off:{x:p.x-t.x,y:p.y-t.y},c0:{x:t.x+h,y:t.y+h},start:true,last:0,moved:false,sx:e.clientX,sy:e.clientY}; return;
       }
-      const dl=pOwnDraw(), dobj=dl.slice().reverse().find(o=>hitObj(o,p,g,tol));
+      const dl=pOwnDraw(), dobj=dl.slice().reverse().find(o=>hitObj(o,p,g,tol,P.sel===o.id));
       if(dobj&&P.me.draw!==false){ P.sel=dobj.id; pdrag={t:'dmove',o:dobj,o0:JSON.parse(JSON.stringify(dobj)),start:p,moved:false}; requestRender(); return; }
       if(P.me.draw!==false){
         const tp=pOwnTpl().reverse().find(o=>hitObj(o,p,g,tol)||tplInside(o,p,g,P.scene.ft));
@@ -1805,7 +1805,7 @@ function setupRemoteInput(){
       const p=pMap(e), g=P.scene.grid.size, tol=8/pview().s;
       const t=pOwn().reverse().find(o=>hitObj(o,p,g,tol));
       if(t){ openPEdit(t,e); return; }
-      const dobj=pOwnDraw().reverse().find(o=>hitObj(o,p,g,tol))||pOwnTpl().reverse().find(o=>hitObj(o,p,g,tol)||tplInside(o,p,g,P.scene.ft));
+      const dobj=pOwnDraw().reverse().find(o=>hitObj(o,p,g,tol,P.sel===o.id))||pOwnTpl().reverse().find(o=>hitObj(o,p,g,tol)||tplInside(o,p,g,P.scene.ft));
       if(dobj&&P.me.draw!==false){ P.sel=dobj.id; requestRender(); drawMenu(dobj,e); }
     } else if(d.t==='pan'&&d.click&&!d.moved){
       const p=d.click, g=P.scene.grid.size, tol=8/pview().s, objs=P.scene.objects.slice().reverse();
