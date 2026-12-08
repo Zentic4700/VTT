@@ -85,6 +85,56 @@ button.ok{color:var(--ok);font-weight:700}
 #drawOpts{display:none;gap:8px;align-items:center;background:rgba(20,17,13,.8);color:#e8dcc0;padding:4px 8px;border-radius:6px;border:1px solid #4a3d2b;font-size:12px}
 #drawOpts.show{display:flex}
 #drawOpts select{flex:none;width:60px;background:#2a241c;color:#e8dcc0;border-color:#4a3d2b}
+#zoomw{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;background:rgba(20,17,13,.82);border:1px solid #4a3d2b;border-radius:8px;padding:6px 4px;z-index:5;color:#e8dcc0}
+#zoomw button{width:32px;padding:3px 0;font-size:15px;line-height:1.1;background:transparent;color:#e8dcc0;border:1px solid #4a3d2b;border-radius:5px}
+#zoomw button:hover{background:#c9a24a;color:#14110d}
+#zSl{-webkit-appearance:slider-vertical;writing-mode:vertical-lr;direction:rtl;height:130px;width:18px;margin:2px 0;accent-color:#c9a24a}
+#zoomw .zp{display:flex;align-items:center;font-size:12px}
+#zPct{width:46px;font-size:12px;text-align:center;padding:2px;background:#14110d;color:#e8dcc0;border:1px solid #4a3d2b;border-radius:4px}
+body.player:not(.remote) #zoomw{display:none}
+#left.collapsed{width:64px}
+#left.collapsed #lbody{display:none}
+.tabs #layersDock{display:none;flex-direction:column;gap:4px;padding:6px 3px 6px;margin-top:6px;border-top:1px solid var(--line)}
+.tabs #layersDock .lg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:5px;overflow:hidden;background:var(--panel)}
+.tabs #layersDock button{display:block;width:50%;flex:none;border:none;border-left:none;border-radius:0;background:transparent;color:var(--ink);padding:3px 0;font-family:inherit;font-weight:400;font-size:11px}
+.tabs #layersDock button.lname{width:100%;font-family:Cinzel,serif;font-weight:700;font-size:10px;text-align:center;padding:4px 0}
+.tabs #layersDock .lg.act{border-color:var(--gold)}
+.tabs #layersDock .lg.act button.lname{background:var(--gold);color:#14110d}
+.tabs #layersDock .lg.gm button.lname{color:#9a62c4}
+.tabs #layersDock .lg.gm.act button.lname{background:#9a62c4;color:#fff}
+.tabs #layersDock button.off{opacity:.4}
+.tabs #layersDock button.strict{width:100%;border:1px solid var(--line);border-radius:5px;background:var(--panel);font-size:10px;padding:4px 0}
+.tabs #layersDock button.strict.on{background:var(--gold);color:#14110d}
+#rollLog{border-bottom:1px solid var(--line);max-height:42%;overflow-y:auto;flex:none}
+#rollLog:empty{display:none}
+.rl-h{display:flex;align-items:center;gap:6px;padding:4px 8px;font:600 13px Cinzel,serif;color:var(--gold);cursor:pointer;user-select:none;position:sticky;top:0;background:var(--panel);z-index:1}
+.rl-h .sp{flex:1}.rl-h button{font-size:11px;padding:1px 7px}
+.rr{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;padding:4px 8px;border-top:1px solid var(--line);font-size:12px}
+.rr .dot{width:9px;height:9px;border-radius:50%;flex:none;background:#888}
+.rr .rw{font-weight:700}
+.rr .rf{color:var(--muted)}
+.rr .rt{margin-left:auto;font:700 17px Cinzel,serif;color:var(--ink)}
+.rr .rd{flex-basis:100%;color:var(--muted);font-size:11px}
+.rr .rd s{opacity:.5}
+.rr .rd b{color:var(--ink)}
+.rr .bd{font-size:10px;font-weight:700;border-radius:8px;padding:0 6px;border:1px solid var(--line)}
+.rr.crit{background:rgba(60,170,80,.16)}.rr.crit .rt{color:#3cb44b}
+.rr.fail{background:rgba(200,60,50,.16)}.rr.fail .rt{color:#d9534f}
+.rr.ok .bd.res{color:#3cb44b;border-color:#3cb44b}.rr.no .bd.res{color:#d9534f;border-color:#d9534f}
+.rr .rr-b{font-size:11px;padding:0 6px}
+.dice .seg{display:flex;gap:3px;margin:4px 0;flex-wrap:wrap}
+.dice .seg button{flex:1;padding:3px 4px;font-size:12px}
+.dice .seg button.on{background:var(--gold);color:#14110d}
+.dice .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:4px 0}
+.dice .grid button{padding:5px 0;font-weight:700}
+.dice h4{margin:8px 0 2px;font:600 13px Cinzel,serif;color:var(--gold)}
+.dice .row{display:flex;align-items:center;gap:5px;margin:4px 0;flex-wrap:wrap}
+.dice .row label{color:var(--muted)}
+.dice input[type=number]{width:54px}
+.dice input[type=text]{flex:1;min-width:70px}
+#pdice{position:fixed;z-index:94;width:300px;max-height:calc(100vh - 12px);overflow-y:auto;background:var(--panel);color:var(--ink);border:2px solid var(--ink);box-shadow:2px 3px 0 rgba(0,0,0,.35);border-radius:6px;padding:8px 10px;font-size:13px}
+#pdice .ph2{cursor:move;user-select:none;touch-action:none;display:flex;align-items:center;gap:6px;margin-bottom:4px}
+#pdice .ph2 .sp{flex:1}
 #layers{position:absolute;right:10px;bottom:10px;display:flex;gap:4px}
 #layers .lg{display:flex;border:1px solid #4a3d2b;border-radius:5px;overflow:hidden;background:rgba(20,17,13,.8)}
 #layers button{background:transparent;color:#e8dcc0;border:none;border-radius:0;padding:4px 6px;font-size:12px}
@@ -302,7 +352,9 @@ body.picking #cv{cursor:crosshair!important}
     <button data-tab="map" title="Grid, measuring, fog"><i>◫</i><span>Map</span></button>
     <button data-tab="effects" title="Spell and measure templates"><i>✦</i><span>Effects</span></button>
     <button data-tab="init" title="Set up the initiative order"><i>⚔</i><span>Initiative</span></button>
+    <button data-tab="dice" title="Dice roller"><i>⚄</i><span>Dice</span></button>
     <button data-tab="players" id="tabPlayers" title="Remote players: join link, who controls which token"><i>☻</i><span>Players</span></button>
+    <div id="layersDock"></div>
   </nav>
   <div id="lbody">
 
@@ -377,12 +429,14 @@ body.picking #cv{cursor:crosshair!important}
     <div class="row"><select id="iAdd" title="Add to the order"></select><button id="iRoll" title="Roll d20 for entries without a number (Shift-click = roll for everyone), then sort">🎲 Roll</button><button id="iSort" title="Sort high to low (ties keep your order)">Sort ↓</button><span id="iClearH"></span></div>
     <div id="initListTab" class="ilist"></div>
   </section>
+  <section class="tab" id="tab-dice"><div id="diceBody"></div></section>
   <section class="tab" id="tab-players"><div id="plBody"></div></section>
   </div>
 </aside>
 
 <main id="stage">
   <canvas id="cv"></canvas>
+  <div id="zoomw" title="Zoom"><button id="zIn" title="Zoom in">＋</button><input type="range" id="zSl" min="0" max="1000" step="1" title="Drag to zoom"><button id="zOut" title="Zoom out">－</button><span class="zp"><input type="number" id="zPct" min="3" max="800" step="5" title="Zoom in % – type a number and press Enter">%</span><button id="zFit" title="Fit the whole map in view" style="font-size:11px">Fit</button></div>
   <div id="tl">
   <div id="tools">
     <button data-tool="select" class="on" title="Select / move (V) · Shift-drag = box select">✥ Select</button>
@@ -435,6 +489,7 @@ body.picking #cv{cursor:crosshair!important}
 
 <aside id="right" class="dock">
   <div class="dhead">Inspector</div>
+  <div id="rollLog"></div>
   <div id="inspBody"></div>
   <datalist id="groupList"></datalist>
 </aside>
@@ -443,7 +498,7 @@ body.picking #cv{cursor:crosshair!important}
 <script>
 (()=>{
 'use strict';
-const VERSION='v0.39';
+const VERSION='v0.41';
 const IS_PLAYER=new URLSearchParams(location.search).get('view')==='player';
 document.body.classList.add(IS_PLAYER?'player':'gm');
 const $=id=>document.getElementById(id);
@@ -1098,6 +1153,7 @@ function playerView(scene){
   return fitViewFor(scene);
 }
 function render(){
+  syncZoom();
   if(IS_PLAYER){const I=P.init,e=I&&I.show&&I.list.find(x=>x.id===I.turn);curTurnTid=e?e.tid:null;}
   else if(S){const I=S.init,e=I&&I.list.find(x=>x.id===I.turn);curTurnTid=e?e.tid:null;}
   if(IS_PLAYER){
@@ -1283,7 +1339,9 @@ function onRemote(m,conn){
     for(const c of NET.conns.slice()) if(c!==conn&&c.pid===pid){ try{c.close();}catch(e){} NET.conns=NET.conns.filter(x=>x!==c); }
     conn.pid=pid; if(!NET.conns.includes(conn)) NET.conns.push(conn);
     try{ conn.send(youMsg(pl)); }catch(e){}
-    pushState(conn,plScene(pl)); sendInit(); renderPlayers(); hint(pl.name+' joined'); return;
+    pushState(conn,plScene(pl)); sendInit(); renderPlayers(); hint(pl.name+' joined');
+    try{ conn.send({vtt:1,type:'rolls',list:ROLLS.filter(e=>e.vis==='all'||e.pid===pl.id).slice(0,10)}); }catch(e){}
+    return;
   }
   const pl=plOf(conn); if(!pl) return;
   const sc=plScene(pl), g=sc.grid.size, inCur=sc===cur();
@@ -1341,6 +1399,11 @@ function onRemote(m,conn){
       return;
     }
     return;
+  }
+  if(m.type==='roll'){
+    const now=Date.now(); if(conn._rt&&now-conn._rt<150) return; conn._rt=now;
+    const sp=cleanSpec(m.spec); if(!sp) return;
+    doRoll(sp,{pid:pl.id,name:pl.name,color:pl.color},conn); return;
   }
   if(m.type==='hpui'){
     if(['inside','ring','top','bottom'].includes(m.hpStyle)) S.ui.hpStyle=m.hpStyle;
@@ -1463,7 +1526,7 @@ function applyTb(){
   } else Object.assign(h.style,{left:'',top:'',right:'',bottom:'',margin:'',width:''});
 }
 window.addEventListener('resize',()=>{ if(IS_PLAYER&&P.remote) applyTb(); });
-let pfx=null;
+let pfx=null, pdice=null;
 function updatePTools(){
   const h=$('ptools'); if(!h) return; h.innerHTML='';
   const me=P.me||{name:'…',color:'#888'}, ok=P.netState==='on', dr=me.draw!==false;
@@ -1503,6 +1566,7 @@ function updatePTools(){
     }
     h.append(sep(),el('button',{title:'Undo your last drawing / text change (Ctrl+Z)',text:'↶',onclick:()=>sendNet({type:'undo'})}),el('button',{title:'Redo (Ctrl+Y)',text:'↷',onclick:()=>sendNet({type:'redo'})}));
   }
+  h.append(sep(),el('button',{class:pdice?'on':'',title:'Dice roller',text:'⚄ Dice',onclick:()=>{ if(pdice) closePDice(); else openPDice(); updatePTools(); }}));
   if(dr) h.append(sep(),el('button',{class:pfx?'on':'',title:'Place spell and effect areas (circle, cone, cube, line)',text:'✦ Effects',onclick:()=>{ if(pfx) closePFx(); else openPFx(); updatePTools(); }}));
   h.append(sep(),el('button',{title:'Fit the whole map',text:'⤢ Fit map',onclick:()=>{P.view=null;P.userView=false;requestRender();}}));
   applyTb();
@@ -1873,6 +1937,8 @@ function onGmMsg(m){
   } else if(m.type==='asset'){ P.assets[m.id]=m.data; requestRender(); }
   else if(m.type==='you'){ P.me={pid:m.pid,name:m.name,color:m.color,lock:!!m.lock,draw:m.draw!==false,ping:m.ping!==false}; updatePTools(); requestRender(); }
   else if(m.type==='msg'){ pmsg(m.text); }
+  else if(m.type==='roll'&&m.e){ P.rolls=P.rolls||[]; P.rolls.unshift(m.e); P.rolls.length=Math.min(P.rolls.length,30); pmsg((m.e.who||'?')+' rolled '+m.e.f+' = '+m.e.total+(m.e.vis==='gm'?' (GM only)':'')); if(pdice) renderDice(pdice._body,'pl'); }
+  else if(m.type==='rolls'&&Array.isArray(m.list)){ P.rolls=m.list.slice(0,30); if(pdice) renderDice(pdice._body,'pl'); }
   else if(m.type==='sel'){ P.sel=m.id; ptool='move'; updatePTools(); requestRender(); pmsg('Drag the square at the tip to aim / resize, drag inside to move'); }
   else if(m.type==='objs'&&P.scene){
     for(const u of m.list){
@@ -2724,7 +2790,8 @@ function syncMapUI(){
   $('sceneName').value=sc.name; $('sceneGroup').value=sc.group||'';
 }
 function renderLayers(){
-  const host=$('layers'); host.innerHTML='';
+  const dockOn=!!S.ui.layersDock, host=dockOn?$('layersDock'):$('layers');
+  $('layers').style.display=dockOn?'none':''; $('layersDock').style.display=dockOn?'flex':'none'; $('layers').innerHTML=''; $('layersDock').innerHTML=''; host.innerHTML='';
   for(const [k,n] of LAYERS){
     const L=S.layers[k];
     const g=el('div',{class:'lg'+(k==='gm'?' gm':'')+(S.activeLayer===k?' act':'')},
@@ -2733,11 +2800,12 @@ function renderLayers(){
       el('button',{class:L.lock?'':'off',title:L.lock?'Locked – objects can’t be picked':'Unlocked',text:L.lock?'🔒':'🔓',onclick:()=>{L.lock=!L.lock;renderLayers();dirty();}}));
     host.append(g);
   }
-  host.append(el('button',{class:'strict'+(S.ui.strict?' on':''),title:S.ui.strict?'Layer lock ON: you can only pick objects and use tools that belong to the active layer. Click to turn off.':'Layer lock OFF: any visible, unlocked layer can be picked. Click to turn on.',text:S.ui.strict?'⛓ Active only':'⛓ All layers',onclick:()=>{S.ui.strict=!S.ui.strict;if(S.ui.strict){const keep=selIds.filter(id=>{const o=cur().objects.find(x=>x.id===id);return o&&o.layer===S.activeLayer;});if(keep.length!==selIds.length){selIds=keep;selChanged();}if(!toolOk(tool))setTool(fallbackTool());}syncToolStates();renderLayers();dirty();requestRender();}}));
+  host.append(el('button',{class:'strict'+(S.ui.strict?' on':''),title:S.ui.strict?'Layer lock ON: you can only pick objects and use tools that belong to the active layer. Click to turn off.':'Layer lock OFF: any visible, unlocked layer can be picked. Click to turn on.',text:dockOn?(S.ui.strict?'⛓ Only':'⛓ All'):(S.ui.strict?'⛓ Active only':'⛓ All layers'),onclick:()=>{S.ui.strict=!S.ui.strict;if(S.ui.strict){const keep=selIds.filter(id=>{const o=cur().objects.find(x=>x.id===id);return o&&o.layer===S.activeLayer;});if(keep.length!==selIds.length){selIds=keep;selChanged();}if(!toolOk(tool))setTool(fallbackTool());}syncToolStates();renderLayers();dirty();requestRender();}}));
   const hv=S.ui.hiddenView||'gm', HV={fade:['👁 Hidden: faded','Objects hidden from the players stay visible to you, faded. Click to change.'],off:['👁 Hidden: off','Items, drawings, text and effects hidden from the players are not shown to you at all (find them in the Objects tab; hidden tokens always stay faded). Click to change.'],gm:['👁 Hidden: GM layer','Items, drawings, text and effects hidden from the players are only shown to you, faded, while the GM layer is active (hidden tokens always stay faded). Click to change.']};
-  host.append(el('button',{class:'strict'+(hv==='fade'?'':' on'),title:HV[hv][1],text:HV[hv][0],onclick:()=>{
+  host.append(el('button',{class:'strict'+(hv==='fade'?'':' on'),title:HV[hv][1],text:dockOn?HV[hv][0].replace('Hidden: ','').replace('GM layer','GM'):HV[hv][0],onclick:()=>{
     S.ui.hiddenView=({fade:'off',off:'gm',gm:'fade'})[hv];
     renderLayers(); dirty(); requestRender(); hint(HV[S.ui.hiddenView][1]);}}));
+  host.append(el('button',{class:'strict',title:dockOn?'Move the layer buttons back onto the map':'Move the layer buttons into the left tab strip, under the tab buttons',text:dockOn?'↗ Float':'⇲ Dock',onclick:()=>{S.ui.layersDock=!dockOn; if(S.ui.layersDock&&!S.ui.dockL){S.ui.dockL=true;$('left').classList.remove('hidden');resize();} renderLayers();dirty();}}));
   $('dLayerNote').textContent='→ '+LAYERS.find(l=>l[0]===S.activeLayer)[1]+' layer';
 }
 const LAYER_BAR={
@@ -2771,9 +2839,13 @@ function moveToLayer(objs,k){
   commit(); renderObjList(); renderInspector(); requestRender();
   hint('Moved '+objs.length+' to the '+nm+' layer'+(S.ui.strict&&k!==S.activeLayer?' (press '+(LAYERS.findIndex(l=>l[0]===k)+1)+' to work on it)':''));
 }
+function applyLeftCollapse(){
+  const c=!!S.ui.leftCollapsed; $('left').classList.toggle('collapsed',c);
+  document.querySelectorAll('.tabs button[data-tab]').forEach(b=>b.classList.toggle('on',!c&&b.dataset.tab===S.ui.leftTab)); resize();
+}
 function setLeftTab(t){
-  S.ui.leftTab=t; if(t==='init'&&S.init) renderInit(); if(t==='players') renderPlayers();
-  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  S.ui.leftTab=t; if(S.ui.leftCollapsed){ S.ui.leftCollapsed=false; $('left').classList.remove('collapsed'); resize(); } if(t==='init'&&S.init) renderInit(); if(t==='players') renderPlayers(); if(t==='dice') renderDice($('diceBody'),'gm');
+  document.querySelectorAll('.tabs button[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));
 }
 function refreshAll(fit){
@@ -3388,7 +3460,7 @@ function renderInit(){
   if(S.ui.initOpen) fillInitList($('initList'),I);
 }
 function panelItems(){
-  const T=[['objects','Objects'],['library','Library'],['scenes','Scenes'],['map','Map'],['effects','Effects'],['init','Initiative (setup)'],['players','Players (remote)']];
+  const T=[['objects','Objects'],['library','Library'],['scenes','Scenes'],['map','Map'],['effects','Effects'],['init','Initiative (setup)'],['dice','Dice'],['players','Players (remote)']];
   return [
     ...T.map(([k,n])=>({t:n,ck:S.ui.dockL&&S.ui.leftTab===k,fn:()=>{if(!S.ui.dockL){S.ui.dockL=true;$('left').classList.remove('hidden');resize();}setLeftTab(k);dirty();}})),
     {t:'Initiative tracker window',ck:!!S.ui.initOpen,fn:()=>toggleInit()},
@@ -3452,9 +3524,9 @@ async function initGM(){
   resize();
   try{ const st=await dbGet('state'); if(st&&Array.isArray(st.scenes)&&st.scenes.length) S=normState(st); }catch(e){}
   gcAssets();
-  setLeftTab(S.ui.leftTab||'objects');
+  { const lc=!!S.ui.leftCollapsed; setLeftTab(S.ui.leftTab||'objects'); S.ui.leftCollapsed=lc; applyLeftCollapse(); }
   $('left').classList.toggle('hidden',!S.ui.dockL); $('right').classList.toggle('hidden',!S.ui.dockR);
-  refreshAll(true); setTool('select'); buildEffects(); setupInit(); setupPlayers();
+  refreshAll(true); renderRollLog(); setTool('select'); buildEffects(); setupInit(); setupPlayers();
   const syncRuler=()=>{$('bRuler').classList.toggle('on',!!S.ui.moveRuler);$('rulerOn').checked=!!S.ui.moveRuler;$('rulerShare').checked=!!S.ui.shareRuler;$('diagRule').value=S.ui.diag||'std';};
   syncRuler();
   const toggleRuler=()=>{S.ui.moveRuler=!S.ui.moveRuler;syncRuler();dirty();hint('Drag ruler '+(S.ui.moveRuler?'on':'off'));};
@@ -3491,7 +3563,7 @@ async function initGM(){
   $('bPrev').onclick=()=>stepScene(-1); $('bNext').onclick=()=>stepScene(1);
 
   // tabs
-  document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{setLeftTab(b.dataset.tab);dirty();});
+  document.querySelectorAll('.tabs button[data-tab]').forEach(b=>b.onclick=()=>{ const t=b.dataset.tab; if(S.ui.leftTab===t&&!S.ui.leftCollapsed){ S.ui.leftCollapsed=true; applyLeftCollapse(); } else setLeftTab(t); dirty(); });
 
   // objects tab
   $('bAddTok').onclick=addToken;
@@ -3809,6 +3881,172 @@ async function initGM(){
   window.addEventListener('keyup',e=>{if(e.code==='Space')spaceDown=false;});
   window.addEventListener('beforeunload',()=>{try{if(playerWin&&!playerWin.closed)playerWin.close();}catch(e){}});
   sendFull();
+}
+
+const ZMIN=0.03, ZMAX=8;
+const curV=()=>IS_PLAYER?pview():view;
+function setZoom(ns,cx,cy){
+  const {W,H}=viewSize(), v=curV(); ns=clamp(ns,ZMIN,ZMAX); if(cx==null){cx=W/2;cy=H/2;}
+  const k=ns/v.s, nv={x:cx-(cx-v.x)*k,y:cy-(cy-v.y)*k,s:ns};
+  if(IS_PLAYER){ P.view=nv; P.userView=true; } else { view.x=nv.x; view.y=nv.y; view.s=nv.s; }
+  requestRender();
+}
+function syncZoom(){
+  const sl=$('zSl'); if(!sl||(IS_PLAYER&&!(P.remote&&P.scene))) return; const s=curV().s;
+  if(document.activeElement!==$('zPct')) $('zPct').value=Math.round(s*100);
+  if(document.activeElement!==sl) sl.value=Math.round(Math.log(s/ZMIN)/Math.log(ZMAX/ZMIN)*1000);
+}
+$('zIn').onclick=()=>setZoom(curV().s*1.25);
+$('zOut').onclick=()=>setZoom(curV().s/1.25);
+$('zSl').oninput=e=>setZoom(ZMIN*Math.pow(ZMAX/ZMIN,e.target.value/1000));
+$('zPct').onchange=e=>{ const v=parseFloat(e.target.value); if(v>0) setZoom(v/100); else syncZoom(); };
+$('zPct').onkeydown=e=>{ e.stopPropagation(); if(e.key==='Enter') e.target.blur(); };
+$('zFit').onclick=()=>{ if(IS_PLAYER){ P.view=null; P.userView=false; requestRender(); } else fitGM(); };
+
+/* ---------- dice (v0.41) ---------- */
+const ROLLS=[]; let rollAll=false;
+const DICE=Object.assign({mode:'n',crit:'',vis:'all',as:'gm',n:1,s:20,mod:0,dcOn:false,dc:10,f:''},(()=>{try{return JSON.parse(lsGet('vtt-dice')||'{}');}catch(e){return {};}})());
+const saveDice=()=>lsSet('vtt-dice',JSON.stringify(DICE));
+function cleanSpec(sp){
+  sp=sp||{}; const s=(sp.s==='F')?'F':Math.round(+sp.s); if(s!=='F'&&!(s>=2&&s<=1000)) return null;
+  const n=Math.round(+sp.n); if(!(n>=1&&n<=50)) return null;
+  const mod=Math.max(-999,Math.min(999,Math.round(+sp.mod||0)));
+  const dc=(sp.dc===null||sp.dc===''||sp.dc===undefined||!isFinite(+sp.dc))?null:Math.round(+sp.dc);
+  return {n,s,mod,mode:['a','d'].includes(sp.mode)?sp.mode:'n',crit:(s!=='F'&&['std','brutal'].includes(sp.crit))?sp.crit:'',dc,vis:sp.vis==='gm'?'gm':'all'};
+}
+const rollDie=s=>s==='F'?Math.floor(Math.random()*3)-1:1+Math.floor(Math.random()*s);
+function fmtSpec(sp){
+  return sp.n+'d'+sp.s+(sp.mod?(sp.mod>0?'+':'')+sp.mod:'')+(sp.mode==='a'?' adv':sp.mode==='d'?' dis':'')+(sp.crit?' crit-'+sp.crit:'')+(sp.dc!==null?' vs DC '+sp.dc:'');
+}
+function execRoll(sp){
+  const cnt=sp.crit==='std'?sp.n*2:sp.n, dice=[]; let sum=0;
+  for(let i=0;i<cnt;i++){
+    let a=rollDie(sp.s), o; if(sp.mode!=='n'){ const b=rollDie(sp.s); if(sp.mode==='a'?b>a:b<a){o=a;a=b;} else o=b; }
+    dice.push(o===undefined?{v:a}:{v:a,o}); sum+=a;
+  }
+  const bonus=sp.crit==='brutal'?sp.n*sp.s:0, total=sum+bonus+sp.mod;
+  let nat=''; if(sp.s===20&&sp.n===1&&!sp.crit) nat=dice[0].v===20?'20':dice[0].v===1?'1':'';
+  return {dice,bonus,total,nat,ok:sp.dc===null?null:total>=sp.dc};
+}
+function doRoll(sp,who,conn){
+  const r=execRoll(sp);
+  const e=Object.assign({id:uid(),who:who.name,color:who.color,pid:who.pid||'',vis:sp.vis,spec:sp,f:fmtSpec(sp)},r);
+  ROLLS.unshift(e); ROLLS.length=Math.min(ROLLS.length,30);
+  const msg={vtt:1,type:'roll',e};
+  if(sp.vis==='all') send(msg); else if(conn) remoteSend(msg,conn);
+  renderRollLog();
+  hint((who.pid?who.name+': ':'')+e.f+' = '+e.total+(e.nat==='20'?' – natural 20!':e.nat==='1'?' – natural 1':'')+(sp.vis==='gm'?' 🔒':''));
+  return e;
+}
+function gmRoll(sp,as){
+  as=as||DICE.as||'gm'; let who={pid:'',name:'GM',color:'#9a62c4'};
+  if(as!=='gm'){ const pl=S.players.find(p=>p.id===as); if(pl) who={pid:pl.id,name:pl.name,color:pl.color}; }
+  return doRoll(sp,who,null);
+}
+function diceGo(role,sp0,as){
+  const sp=cleanSpec(Object.assign({},sp0,{mode:DICE.mode,crit:DICE.crit,vis:DICE.vis}));
+  if(!sp){ (role==='gm'?hint:pmsg)('Not a valid roll'); return; }
+  if(role==='gm') gmRoll(sp,as); else if(P.conn&&P.conn.open) sendNet({type:'roll',spec:sp}); else pmsg('Not connected to the GM');
+}
+function rollRow(e,role){
+  const ok=e.ok===true, no=e.ok===false;
+  const r=el('div',{class:'rr'+((e.nat==='20'||e.spec.crit)?' crit':'')+(e.nat==='1'?' fail':'')+(ok?' ok':'')+(no?' no':'')});
+  r.append(el('span',{class:'dot',style:'background:'+(e.color||'#888')}),el('span',{class:'rw',text:e.who||'?'}),el('span',{class:'rf',text:e.f}),el('span',{class:'rt',text:String(e.total)}));
+  const d=el('div',{class:'rd'});
+  const dd=e.dice.map(x=>x.o===undefined?String(e.spec.s==='F'?(x.v>0?'+':x.v<0?'−':'0'):x.v):x.v+'/'+x.o);
+  d.append('[');
+  e.dice.forEach((x,i)=>{ if(i) d.append(', '); const fv=e.spec.s==='F'?(x.v>0?'+':x.v<0?'−':'0'):String(x.v); d.append(el('b',{text:fv})); if(x.o!==undefined) d.append(' ',el('s',{text:e.spec.s==='F'?(x.o>0?'+':x.o<0?'−':'0'):String(x.o)})); });
+  d.append(']');
+  if(e.bonus) d.append(' + max '+e.bonus+' (brutal)');
+  if(e.spec.mod) d.append(' '+(e.spec.mod>0?'+':'−')+' '+Math.abs(e.spec.mod));
+  r.append(d);
+  const tag=(t,c)=>r.append(el('span',{class:'bd'+(c?' '+c:''),text:t}));
+  if(e.nat==='20') tag('NAT 20'); if(e.nat==='1') tag('NAT 1');
+  if(e.spec.crit) tag('CRIT '+(e.spec.crit==='brutal'?'brutal':'standard'));
+  if(ok) tag('SUCCESS','res'); if(no) tag('FAIL','res');
+  if(e.vis==='gm') tag(role==='gm'?'🔒 GM only':'🔒 to GM');
+  r.append(el('button',{class:'rr-b',title:'Roll this again',text:'↻ Re-roll',onclick:()=>{ const sp=Object.assign({},e.spec); if(role==='gm') gmRoll(sp,e.pid||'gm'); else diceRe(sp); }}));
+  return r;
+}
+function diceRe(sp){ if(P.conn&&P.conn.open) sendNet({type:'roll',spec:sp}); else pmsg('Not connected to the GM'); }
+function rollList(list,role,host){
+  const sh=rollAll?list:list.slice(0,10);
+  for(const e of sh) host.append(rollRow(e,role));
+  if(!sh.length) host.append(el('div',{class:'hint',style:'padding:6px 8px',text:'No rolls yet.'}));
+}
+function renderRollLog(){
+  const h=$('rollLog'); if(!h||IS_PLAYER||!S) return; h.innerHTML='';
+  const open=S.ui.rollsOpen!==false;
+  const clr=el('span'); 
+  const head=el('div',{class:'rl-h',title:'Dice results – click to fold'},el('span',{text:(open?'▾ ':'▸ ')+'Rolls'+(ROLLS.length?' ('+ROLLS.length+')':'')}),el('span',{class:'sp'}));
+  head.onclick=ev=>{ if(ev.target.closest('button')) return; S.ui.rollsOpen=!open; dirty(); renderRollLog(); };
+  if(open&&ROLLS.length){
+    if(ROLLS.length>10) head.append(el('button',{text:rollAll?'last 10':'all '+ROLLS.length,onclick:()=>{rollAll=!rollAll;renderRollLog();}}));
+    confirmBtn(clr,'Clear',()=>{ ROLLS.length=0; renderRollLog(); }); head.append(clr);
+  }
+  h.append(head);
+  if(open) rollList(ROLLS,'gm',h);
+}
+function renderDice(host,role){
+  if(!host) return; host.innerHTML=''; host.classList.add('dice');
+  const again=()=>renderDice(host,role);
+  const segBtns=(items,get,set)=>{ const d=el('div',{class:'seg'}); for(const [v,t,tt] of items){ d.append(el('button',{class:get()===v?'on':'',text:t,title:tt||'',onclick:()=>{set(v);saveDice();again();}})); } return d; };
+  host.append(el('h4',{text:'Roll'}));
+  host.append(segBtns([['n','Normal','Roll once'],['a','Advantage','Roll each die twice, keep the highest'],['d','Disadvantage','Roll each die twice, keep the lowest']],()=>DICE.mode,v=>DICE.mode=v));
+  const cs=el('select',{title:'Critical hit: Standard = roll double the dice. Brutal = the maximum of every die plus the rolled dice. Modifiers are never doubled.'});
+  for(const [v,t] of [['','Crit: off'],['std','Crit: standard (2× dice)'],['brutal','Crit: brutal (max + roll)']]) cs.append(el('option',{value:v,text:t}));
+  cs.value=DICE.crit; cs.onchange=()=>{DICE.crit=cs.value;saveDice();};
+  host.append(el('div',{class:'row'},cs));
+  const vs=el('select',{title:role==='gm'?'Who sees the result':'Who sees your result'});
+  if(role==='gm') for(const [v,t] of [['all','Show to everyone'],['gm','Secret (GM only)']]) vs.append(el('option',{value:v,text:t}));
+  else for(const [v,t] of [['all','Show to everyone'],['gm','GM only']]) vs.append(el('option',{value:v,text:t}));
+  vs.value=DICE.vis; vs.onchange=()=>{DICE.vis=vs.value;saveDice();};
+  host.append(el('div',{class:'row'},el('label',{text:'Visible'}),vs));
+  if(role==='gm'){
+    const as=el('select',{title:'The name the roll is shown under'}); as.append(el('option',{value:'gm',text:'GM'}));
+    for(const p of S.players) as.append(el('option',{value:p.id,text:p.name}));
+    as.value=S.players.some(p=>p.id===DICE.as)?DICE.as:'gm'; DICE.as=as.value; as.onchange=()=>{DICE.as=as.value;saveDice();};
+    host.append(el('div',{class:'row'},el('label',{text:'Roll as'}),as));
+  }
+  host.append(el('h4',{text:'Basic roll'}));
+  const g=el('div',{class:'grid'});
+  for(const s of [4,6,8,10,12,20,100,'F']) g.append(el('button',{text:s==='F'?'dF':'D'+s,title:s==='F'?'Fudge die (−1, 0, +1)':'Roll 1d'+s,onclick:()=>diceGo(role,{n:1,s,mod:0,dc:null},DICE.as)}));
+  host.append(g);
+  host.append(el('h4',{text:'Advanced roll'}));
+  const n=el('input',{type:'number',min:1,max:50,value:DICE.n,title:'Number of dice'}), ds=el('select',{title:'Die'});
+  for(const s of [2,3,4,6,8,10,12,20,100,'F']) ds.append(el('option',{value:s,text:s==='F'?'dF':'d'+s}));
+  ds.value=String(DICE.s);
+  const md=el('input',{type:'number',min:-999,max:999,value:DICE.mod,title:'Modifier added to the total'});
+  const dco=el('input',{type:'checkbox',checked:!!DICE.dcOn}), dc=el('input',{type:'number',value:DICE.dc,title:'Target number: the roll succeeds if the total reaches it'});
+  const go=()=>{ DICE.n=+n.value||1; DICE.s=ds.value==='F'?'F':+ds.value; DICE.mod=+md.value||0; DICE.dcOn=dco.checked; DICE.dc=+dc.value||0; saveDice(); diceGo(role,{n:DICE.n,s:DICE.s,mod:DICE.mod,dc:DICE.dcOn?DICE.dc:null},DICE.as); };
+  host.append(el('div',{class:'row'},n,ds,el('label',{text:'+'}),md));
+  host.append(el('div',{class:'row'},el('label',{},dco,' Target number'),dc));
+  host.append(el('div',{class:'row'},el('button',{class:'primary',text:'Roll',onclick:go})));
+  host.append(el('h4',{text:'Formula'}));
+  const f=el('input',{type:'text',placeholder:'e.g. 2d6+3',value:DICE.f||''});
+  const gof=()=>{ const m=/^\s*(\d{0,2})\s*d\s*(\d{1,4}|f)\s*([+-]\s*\d{1,3})?\s*$/i.exec(f.value); if(!m){ (role==='gm'?hint:pmsg)('Use a formula like 2d6+3'); return; }
+    DICE.f=f.value; saveDice(); diceGo(role,{n:+m[1]||1,s:/f/i.test(m[2])?'F':+m[2],mod:m[3]?+m[3].replace(/\s/g,''):0,dc:DICE.dcOn?DICE.dc:null},DICE.as); };
+  f.onkeydown=ev=>{ if(ev.key==='Enter') gof(); };
+  host.append(el('div',{class:'row'},f,el('button',{text:'Roll',onclick:gof})));
+  if(role==='pl'){
+    host.append(el('h4',{text:'Last 10 rolls'}));
+    const lg=el('div',{}); rollList(P.rolls||[],'pl',lg); host.append(lg);
+  } else host.append(el('div',{class:'hint',style:'margin-top:8px',text:'Results are shown in the Inspector (right dock).'}));
+}
+function closePDice(){ if(pdice){ pdice.remove(); pdice=null; } }
+function openPDice(){
+  closePDice(); if(!P.me) return;
+  const box=el('div',{id:'pdice'}); pdice=box; box.style.left='12px'; box.style.top='70px';
+  box.addEventListener('pointerdown',ev=>ev.stopPropagation()); box.addEventListener('contextmenu',ev=>ev.preventDefault());
+  const hd=el('div',{class:'ph2',title:'Drag to move this box'},el('b',{text:'⠿ Dice'}),el('span',{class:'sp'}),el('button',{text:'✖',onclick:()=>{closePDice();updatePTools();}}));
+  hd.onpointerdown=ev=>{
+    if(ev.target.tagName==='BUTTON') return; ev.preventDefault(); hd.setPointerCapture(ev.pointerId);
+    const r0=box.getBoundingClientRect(), ox=ev.clientX-r0.left, oy=ev.clientY-r0.top;
+    hd.onpointermove=m=>{ const r=box.getBoundingClientRect(); box.style.left=clamp(m.clientX-ox,0,Math.max(0,innerWidth-r.width))+'px'; box.style.top=clamp(m.clientY-oy,0,Math.max(0,innerHeight-Math.min(r.height,60)))+'px'; };
+    hd.onpointerup=()=>{ hd.onpointermove=null; hd.onpointerup=null; };
+  };
+  const body=el('div',{}); box._body=body; box.append(hd,body); document.body.append(box);
+  renderDice(body,'pl');
 }
 
 if(IS_PLAYER) initPlayer(); else initGM();
