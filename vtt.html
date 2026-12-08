@@ -443,7 +443,7 @@ body.picking #cv{cursor:crosshair!important}
 <script>
 (()=>{
 'use strict';
-const VERSION='v0.38';
+const VERSION='v0.39';
 const IS_PLAYER=new URLSearchParams(location.search).get('view')==='player';
 document.body.classList.add(IS_PLAYER?'player':'gm');
 const $=id=>document.getElementById(id);
@@ -2537,6 +2537,9 @@ function renderInspector(){
         if(t.act==='toggle'){
           const tm=el('select',{},el('option',{value:'flip',text:'Flip (open⇄close, show⇄hide)'}),el('option',{value:'show',text:'Open / show'}),el('option',{value:'hide',text:'Close / hide'})); tm.value=t.tmode||'flip'; tm.onchange=()=>{t.tmode=tm.value;dirty();};
           ts.append(frow('Does',tm));
+          const tgo=cur().objects.find(o=>o.id===t.target);
+          if(tgo&&tgo.door){ const rv=el('input',{type:'checkbox',checked:t.treveal!==false}); rv.onchange=()=>{t.treveal=rv.checked;dirty();};
+            ts.append(el('div',{class:'row'},el('label',{class:'tightl',title:'A hidden / secret door becomes visible to the players when this trigger opens it'},rv,' Reveal to players when it opens'))); }
         }
       }
       if(t.act==='scene'){
@@ -3191,7 +3194,8 @@ function runTrap(tr,tok){
   if(t.act==='toggle'){
     const x=f(t.target); if(!x){hint('This trigger’s target is missing – pick one in the Inspector');return;}
     pushUndo();
-    if(x.door){ applyDoor(x,t.tmode==='show'?true:t.tmode==='hide'?false:!x.open); }
+    if(x.door){ const wasOpen=!!x.open; applyDoor(x,t.tmode==='show'?true:t.tmode==='hide'?false:!x.open);
+      if(x.open&&t.treveal!==false&&(x.hidden||x.layer==='gm')){ x.hidden=false; if(x.layer==='gm') x.layer='item'; } }
     else { const hide=t.tmode==='show'?false:t.tmode==='hide'?true:!x.hidden; x.hidden=hide; if(!hide&&x.layer==='gm') x.layer='item'; }
     fin(); drop(); commit(); renderObjList(); renderInspector(); requestRender();
     hint((tok?tok.name+' → ':'')+trigDesc(tr)); return;
