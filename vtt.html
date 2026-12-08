@@ -245,6 +245,7 @@ input[type=checkbox]::after{content:'';position:absolute;top:1px;left:1px;width:
 input[type=checkbox]:checked{background:var(--gold,#c9a24a)}
 input[type=checkbox]:checked::after{left:15px;background:#fff8e6}
 input[type=checkbox]:focus-visible{outline:2px solid var(--gold,#c9a24a);outline-offset:1px}
+body.picking #cv{cursor:crosshair!important}
 #pfx{position:fixed;z-index:94;width:300px;max-height:calc(100vh - 12px);overflow-y:auto;background:var(--panel);color:var(--ink);border:2px solid var(--ink);box-shadow:2px 3px 0 rgba(0,0,0,.35);border-radius:6px;padding:8px 10px;font-size:13px}
 #pfx .ph2{cursor:move;user-select:none;touch-action:none;display:flex;align-items:center;gap:6px;margin-bottom:4px}
 #pfx .ph2 .sp{flex:1}
@@ -442,7 +443,7 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--gold,#c9a24a);outline
 <script>
 (()=>{
 'use strict';
-const VERSION='v0.34';
+const VERSION='v0.35';
 const IS_PLAYER=new URLSearchParams(location.search).get('view')==='player';
 document.body.classList.add(IS_PLAYER?'player':'gm');
 const $=id=>document.getElementById(id);
@@ -799,6 +800,7 @@ function draw(scene,assets,v,o){
   if(o.gm) pass('gm');
   if(o.gm){
     for(const ob of selObjs()) selOutline(ob,scene,v);
+    drawDestMarkers(ctx,scene,v,o);
     for(const ob of selObjs()) if(ob.links&&ob.links.length){ ctx.save(); ctx.setLineDash([8/v.s,5/v.s]); ctx.lineWidth=2/v.s; for(const l of ob.links){ const t=scene.objects.find(x=>x.id===l.id); if(!t) continue; const b=objBox(t,g.size); ctx.strokeStyle=l.mode==='hide'?'#e0a82e':'#6bbf6b'; ctx.strokeRect(b.x,b.y,b.w,b.h); } ctx.restore(); }
     for(const ob of selObjs()) if(ob.room&&ob.room.length){ ctx.save(); ctx.setLineDash([8/v.s,5/v.s]); ctx.strokeStyle='#5aa0e6'; ctx.fillStyle='rgba(90,160,230,.12)'; ctx.lineWidth=2/v.s; for(const r of ob.room){ctx.fillRect(r.x,r.y,r.w,r.h);ctx.strokeRect(r.x,r.y,r.w,r.h);} ctx.restore(); }
     const so=selObjs();
@@ -1113,9 +1115,12 @@ function render(){
 
 /* ---------- sync GM -> player ---------- */
 const chan=('BroadcastChannel' in window)?new BroadcastChannel('vtt-sync-zentic'):null;
+const plScene=pl=>{ const v=pl&&pl.view&&S.scenes.find(z=>z.id===pl.view); return v||cur(); };
+const connScene=c=>plScene(c.pid&&S.players.find(p=>p.id===c.pid));
+function remoteSendScene(sc,m){ for(const c of NET.conns) if(c.open&&c.pid&&connScene(c)===sc){ try{c.send(m);}catch(e){} } }
 function send(m){
   m.vtt=1;
-  if(m.type!=='state') remoteSend(m);
+  if(m.type!=='state'){ if(m.type==='objs'||m.type==='ping'||m.type==='ruler') remoteSendScene(cur(),m); else remoteSend(m); }
   if(playerWin&&!playerWin.closed){try{playerWin.postMessage(m,'*');return;}catch(e){}}
   if(chan) chan.postMessage(m);
 }
@@ -1130,7 +1135,7 @@ function sendFull(){
   const ids=[sc.map,...sc.objects.filter(pubObj).map(o=>o.img)].filter(Boolean);
   for(const id of ids) if(!sent.has(id)&&S.assets[id]){need[id]=S.assets[id];sent.add(id);}
   send({type:'state',scene:publicScene(sc),assets:need,black:S.blackout});
-  for(const c of NET.conns) if(c.pid) pushState(c,sc);
+  for(const c of NET.conns) if(c.pid) pushState(c,connScene(c));
 }
 function sendObjs(list){
   const u=list.filter(pubObj).map(o=>({id:o.id,x:o.x,y:o.y,pts:o.pts,w:o.w,h:o.h,rot:o.rot,len:o.len,wid:o.wid}));
@@ -1198,7 +1203,7 @@ function acceptConn(conn){
   if(conn.open) reg(); else conn.on('open',reg);
 }
 const plOf=conn=>S.players.find(p=>p.id===conn.pid);
-const ownTok=(pl,id)=>cur().objects.find(o=>o.id===id&&o.kind==='token'&&!o.hidden&&o.layer!=='gm'&&(o.owners||[]).includes(pl.id));
+const ownTok=(pl,id)=>plScene(pl).objects.find(o=>o.id===id&&o.kind==='token'&&!o.hidden&&o.layer!=='gm'&&(o.owners||[]).includes(pl.id));
 const finite=v=>typeof v==='number'&&isFinite(v);
 const plHist=new Map();
 const hist=pid=>{ let h=plHist.get(pid); if(!h){ h={u:[],r:[]}; plHist.set(pid,h); } return h; };
@@ -1206,8 +1211,8 @@ const cloneJ=o=>JSON.parse(JSON.stringify(o));
 function hpush(pid,op){ const h=hist(pid); h.u.push(op); if(h.u.length>60) h.u.shift(); h.r.length=0; }
 const sanColor=(c,def)=>/^#[0-9a-fA-F]{6}$/.test(c)?c:def;
 const isMineD=(o,pl)=>!!o&&o.by===pl.id&&(o.kind==='draw'||o.kind==='text'||o.kind==='template');
-function runOp(op,dir){
-  const sc=cur(), find=id=>sc.objects.findIndex(x=>x.id===id);
+function runOp(op,dir,scn){
+  const sc=scn||cur(), find=id=>sc.objects.findIndex(x=>x.id===id);
   if(op.t==='add'){
     if(dir==='undo'){ const i=find(op.obj.id); if(i<0) return false; sc.objects.splice(i,1); }
     else { if(find(op.obj.id)>=0) return false; sc.objects.push(cloneJ(op.obj)); }
@@ -1224,7 +1229,8 @@ function runOp(op,dir){
 }
 function applyHist(pl,dir){
   const h=hist(pl.id), from=dir==='undo'?h.u:h.r, to=dir==='undo'?h.r:h.u; let op, done=false;
-  while((op=from.pop())){ if(runOp(op,dir)){ to.push(op); done=true; break; } }
+  const psc=plScene(pl);
+  while((op=from.pop())){ if(runOp(op,dir,psc)){ to.push(op); done=true; break; } }
   if(done){ selIds=selIds.filter(id=>cur().objects.some(o=>o.id===id)); commit(); renderObjList(); renderInspector(); }
 }
 function sanAura(a){
@@ -1277,27 +1283,27 @@ function onRemote(m,conn){
     for(const c of NET.conns.slice()) if(c!==conn&&c.pid===pid){ try{c.close();}catch(e){} NET.conns=NET.conns.filter(x=>x!==c); }
     conn.pid=pid; if(!NET.conns.includes(conn)) NET.conns.push(conn);
     try{ conn.send(youMsg(pl)); }catch(e){}
-    pushState(conn,cur()); sendInit(); renderPlayers(); hint(pl.name+' joined'); return;
+    pushState(conn,plScene(pl)); sendInit(); renderPlayers(); hint(pl.name+' joined'); return;
   }
   const pl=plOf(conn); if(!pl) return;
-  const sc=cur(), g=sc.grid.size;
+  const sc=plScene(pl), g=sc.grid.size, inCur=sc===cur();
   if(m.type==='move'||m.type==='moveEnd'){
     const t=ownTok(pl,m.id); if(!t||S.ui.plLock){ if(m.type==='moveEnd') conn.mv=null; return; }
     const h=t.size*g/2;
     if(m.type==='move'){
       if(!finite(m.x)||!finite(m.y)) return;
       if(m.start||!conn.mv||conn.mv.id!==t.id){ pushUndo(); conn.mv={id:t.id,from:{x:t.x+h,y:t.y+h}}; }
-      const q=snapTok(t,m.x,m.y); t.x=clamp(q.x,0,Math.max(0,sc.mapW-t.size*g)); t.y=clamp(q.y,0,Math.max(0,sc.mapH-t.size*g));
-      sendObjs([t]); requestRender(); return;
+      const q=snapTok(t,m.x,m.y,sc); t.x=clamp(q.x,0,Math.max(0,sc.mapW-t.size*g)); t.y=clamp(q.y,0,Math.max(0,sc.mapH-t.size*g));
+      if(inCur){ sendObjs([t]); requestRender(); } else remoteSendScene(sc,{vtt:1,type:'objs',list:[{id:t.id,x:t.x,y:t.y}]}); return;
     }
     const mv=conn.mv; conn.mv=null; if(!mv||mv.id!==t.id) return;
     const to={x:t.x+h,y:t.y+h}; commit();
-    if(Math.hypot(to.x-mv.from.x,to.y-mv.from.y)>1) checkTriggers([{tok:t,from:mv.from,to}],new Set([t.id]));
+    if(inCur&&Math.hypot(to.x-mv.from.x,to.y-mv.from.y)>1) checkTriggers([{tok:t,from:mv.from,to}],new Set([t.id]));
     return;
   }
   if(m.type==='ping'){
     if(S.ui.plPing===false||!finite(m.x)||!finite(m.y)) return;
-    addPing(m.x,m.y); send({type:'ping',x:m.x,y:m.y}); return;
+    if(inCur){ addPing(m.x,m.y); send({type:'ping',x:m.x,y:m.y}); } else remoteSendScene(sc,{vtt:1,type:'ping',x:m.x,y:m.y}); return;
   }
   if(m.type==='draw'){
     if(S.ui.plDraw===false) return; const o=m.o||{};
@@ -1330,7 +1336,7 @@ function onRemote(m,conn){
     }
     if(ownTok(pl,m.id)){
       let n=0; pushUndoCo('pl'+pl.id+o.id);
-      for(const k of Object.keys(set)){ const v=sanTokProp(o,k,set[k]); if(v===undefined) continue; if(k==='img'){ if(v===null) o.img=null; else{ const aid=uid(); S.assets[aid]=v; o.img=aid; } } else o[k]=v; n++; if(k==='size'){ const q=snapTok(o,o.x,o.y); o.x=q.x; o.y=q.y; } }
+      for(const k of Object.keys(set)){ const v=sanTokProp(o,k,set[k]); if(v===undefined) continue; if(k==='img'){ if(v===null) o.img=null; else{ const aid=uid(); S.assets[aid]=v; o.img=aid; } } else o[k]=v; n++; if(k==='size'){ const q=snapTok(o,o.x,o.y,sc); o.x=q.x; o.y=q.y; } }
       if(n){ commit(); renderObjList(); renderInspector(); }
       return;
     }
@@ -1346,7 +1352,7 @@ function onRemote(m,conn){
     if(!['circle','cone','cube','line'].includes(o.shape)||!finite(o.x)||!finite(o.y)) return;
     if(sc.objects.filter(x=>x.by===pl.id&&x.kind==='template').length>=6){ try{conn.send({vtt:1,type:'msg',text:'You can have at most 6 effects – delete one first'});}catch(e){} return; }
     const obj=normObj({kind:'template',shape:o.shape,len:clamp(Math.round(+o.len||20),1,300),wid:clamp(Math.round(+o.wid||5),1,100),name:String(o.name||'').slice(0,40),color:sanColor(o.color,TPL_COLORS[o.shape]),layer:'token',by:pl.id,group:'Drawn by '+pl.name,x:clamp(o.x,-1e5,1e5),y:clamp(o.y,-1e5,1e5)});
-    if(!o.fromTok){ const q=snapTok(obj,obj.x,obj.y); obj.x=q.x; obj.y=q.y; }
+    if(!o.fromTok){ const q=snapTok(obj,obj.x,obj.y,sc); obj.x=q.x; obj.y=q.y; }
     pushUndo(); sc.objects.push(obj); hpush(pl.id,{t:'add',obj:cloneJ(obj)}); commit(); renderObjList();
     try{ conn.send({vtt:1,type:'sel',id:obj.id}); }catch(e){} return;
   }
@@ -1356,6 +1362,7 @@ function onRemote(m,conn){
     pushUndoCo('pl'+pl.id+'ord'); const [o]=sc.objects.splice(i,1); sc.objects.splice(j,0,o); hpush(pl.id,{t:'ord',id:o.id,from:i,to:j}); commit(); renderObjList(); return;
   }
   if(m.type==='undo'||m.type==='redo'){ if(S.ui.plDraw!==false) applyHist(pl,m.type); return; }
+  if((m.type==='claim'||m.type==='doorAsk')&&!inCur){ try{conn.send({vtt:1,type:'msg',text:'The GM has to open this scene first'});}catch(e){} return; }
   if(m.type==='claim'){
     const t=sc.objects.find(x=>x.id===m.id&&x.kind==='token'&&!x.hidden&&x.layer!=='gm'); if(!t||(t.owners||[]).includes(pl.id)) return;
     if(trips.some(c=>c.claim&&c.pid===pl.id&&c.tok===t.id)) return;
@@ -1399,7 +1406,7 @@ function renderPlayers(){
   h.append(ses);
   const rules=el('div',{class:'sec'},el('h3',{},'Rules'));
   const ck=(label,key,def,tip)=>{ const i=el('input',{type:'checkbox',checked:def?S.ui[key]!==false:!!S.ui[key]}); i.onchange=()=>{S.ui[key]=i.checked;dirty();sendYouAll();}; return el('div',{class:'row'},el('label',{class:'tightl',title:tip},i,' '+label)); };
-  rules.append(ck('Lock player movement','plLock',false,'Players cannot move their tokens while this is on'),ck('Players can draw','plDraw',true,'Pen, line, rectangle and ellipse on the token layer'),ck('Players can ping','plPing',true,'Players can ping the map'));
+  rules.append(ck('Players follow their tokens to other scenes','plFollow',true,'When a token is sent to another scene (by a trigger or the menu) its owners see that scene automatically. You can also set each player’s scene below.'),ck('Lock player movement','plLock',false,'Players cannot move their tokens while this is on'),ck('Players can draw','plDraw',true,'Pen, line, rectangle and ellipse on the token layer'),ck('Players can ping','plPing',true,'Players can ping the map'));
   const ish=el('input',{type:'checkbox',checked:!!ini().show}); ish.onchange=()=>{ ini().show=ish.checked; const c=$('iShow'); if(c) c.checked=ish.checked; initChanged(); };
   rules.append(el('div',{class:'row'},el('label',{class:'tightl',title:'Players see the initiative order and whose turn it is (same switch as in the Initiative panel). Entries whose token is hidden stay secret.'},ish,' Show initiative to players')));
   h.append(rules);
@@ -1421,7 +1428,9 @@ function renderPlayers(){
     const clr=el('span'), rm=el('span');
     confirmBtn(clr,'Clear drawings',()=>{ let k=0; pushUndo(); const sc=cur(); sc.objects=sc.objects.filter(o=>{ if(o.by===pl.id){k++;return false;} return true; }); plHist.delete(pl.id); commit(); renderObjList(); hint('Removed '+k+' drawing(s)'); });
     confirmBtn(rm,'Remove',()=>{ plHist.delete(pl.id); S.players=S.players.filter(x=>x!==pl); for(const sc of S.scenes) for(const o of sc.objects) if(o.owners) o.owners=o.owners.filter(x=>x!==pl.id); for(const c of NET.conns.filter(c=>c.pid===pl.id)){try{c.close();}catch(e){}} commit(); renderPlayers(); renderInspector(); });
-    pls.append(el('div',{class:'prow'},el('span',{class:'pon'+(planOnline(pl.id)?' on':''),title:planOnline(pl.id)?'Online':'Offline'}),col,nm,el('span',{class:'pnote',text:n+' token'+(n===1?'':'s')})),el('div',{class:'prow',style:'margin-left:16px'},clr,rm));
+    const vs=el('select',{title:'Which scene this player sees'},el('option',{value:'',text:'Follows GM scene'}),...S.scenes.map(z=>el('option',{value:z.id,text:'Sees: '+z.name})));
+    vs.value=(pl.view&&S.scenes.some(z=>z.id===pl.view))?pl.view:''; vs.onchange=()=>{ pl.view=vs.value||null; commit(); renderPlayers(); };
+    pls.append(el('div',{class:'prow'},el('span',{class:'pon'+(planOnline(pl.id)?' on':''),title:planOnline(pl.id)?'Online':'Offline'}),col,nm,el('span',{class:'pnote',text:n+' token'+(n===1?'':'s')})),el('div',{class:'prow',style:'margin-left:16px'},vs),el('div',{class:'prow',style:'margin-left:16px'},clr,rm));
   }
   h.append(pls);
 }
@@ -2023,8 +2032,8 @@ const info=h=>{const e=el('span',{class:'info',tabindex:'0',text:'i'});e.dataset
 
 /* ---------- geometry/view helpers (GM) ---------- */
 function screenToMap(e){const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left-view.x)/view.s,y:(e.clientY-r.top-view.y)/view.s};}
-function snapTok(t,x,y){
-  const g=(S?cur():P.scene).grid; if(!g.snap) return {x,y};
+function snapTok(t,x,y,scn){
+  const g=(scn||(S?cur():P.scene)).grid; if(!g.snap) return {x,y};
   if(t.kind==='prop'&&t.door){
     const G=g.size, w=t.w*G, h=t.h*G, rr=(((t.rot||0)%180)+180)%180, hor=rr<8||rr>172, ver=Math.abs(rr-90)<8;
     const cx=x+w/2, cy=y+h/2, line=(v,o)=>o+Math.round((v-o)/G)*G;
@@ -2520,7 +2529,11 @@ function renderInspector(){
       const others=cur().objects.filter(x=>x!==o&&(x.kind==='prop'||x.kind==='template')), opts=(list,none)=>[...(none?[el('option',{value:'',text:none})]:[]),...list.map(x=>el('option',{value:x.id,text:zLabel(x)}))];
       if(t.act==='toggle'||t.act==='teleport'){
         const tg=el('select',{},...opts(others,'— pick —')); tg.value=t.target||''; tg.onchange=()=>{t.target=tg.value;dirty();renderInspector();};
-        ts.append(frow(t.act==='toggle'?'Target':'Go to',tg));
+        if(t.act==='teleport'){
+          const pb=btn(t.pt?'◎ Pick again':'◎ Pick a square on the map',()=>startPick(o)); ts.append(frow('Go to',pb));
+          if(t.pt){ const cl=el('span'); confirmBtn(cl,'✖',()=>{ delete t.pt; dirty(); renderInspector(); requestRender(); }); ts.append(frow('',el('span',{class:'pnote',text:'Square '+cellName(cur(),t.pt)+' '}),cl)); }
+          ts.append(frow('…or item',tg));
+        } else ts.append(frow('Target',tg));
         if(t.act==='toggle'){
           const tm=el('select',{},el('option',{value:'flip',text:'Flip (open⇄close, show⇄hide)'}),el('option',{value:'show',text:'Open / show'}),el('option',{value:'hide',text:'Close / hide'})); tm.value=t.tmode||'flip'; tm.onchange=()=>{t.tmode=tm.value;dirty();};
           ts.append(frow('Does',tm));
@@ -2528,10 +2541,14 @@ function renderInspector(){
       }
       if(t.act==='scene'){
         const sl=S.scenes.filter(z=>z.id!==S.active), ss2=el('select',{},...(sl.length?[el('option',{value:'',text:'— pick scene —'}),...sl.map(z=>el('option',{value:z.id,text:z.name}))]:[el('option',{value:'',text:'No other scenes'})])); ss2.value=t.tscene||'';
-        ss2.onchange=()=>{t.tscene=ss2.value;t.tdest='';dirty();renderInspector();};
+        ss2.onchange=()=>{t.tscene=ss2.value;t.tdest='';delete t.pt;dirty();renderInspector();requestRender();};
         ts.append(frow('Scene',ss2));
         const dsc=S.scenes.find(z=>z.id===t.tscene);
-        if(dsc){ const dd=el('select',{},...opts(dsc.objects.filter(x=>x.kind==='prop'||x.kind==='template'),'Scene centre')); dd.value=t.tdest||''; dd.onchange=()=>{t.tdest=dd.value;dirty();}; ts.append(frow('Land at',dd)); }
+        if(dsc){
+          ts.append(frow('Land at',btn(t.pt?'◎ Pick again':'◎ Pick a square in “'+dsc.name+'”',()=>startPick(o))));
+          if(t.pt){ const cl=el('span'); confirmBtn(cl,'✖',()=>{ delete t.pt; dirty(); renderInspector(); requestRender(); }); ts.append(frow('',el('span',{class:'pnote',text:'Square '+cellName(dsc,t.pt)+' '}),cl)); }
+        }
+        if(dsc){ const dd=el('select',{},...opts(dsc.objects.filter(x=>x.kind==='prop'||x.kind==='template'),'Scene centre')); dd.value=t.tdest||''; dd.onchange=()=>{t.tdest=dd.value;dirty();}; ts.append(frow('…or item',dd)); }
       }
       const wh=el('select',{},el('option',{value:'end',text:'A token ends a move inside it'}),el('option',{value:'pass',text:'A token passes through or ends in it'})); wh.value=t.when||'end';
       wh.onchange=()=>{t.when=wh.value;dirty();};
@@ -2817,7 +2834,7 @@ function openMenu(x,y,items){
 }
 document.addEventListener('pointerdown',e=>{if(ctxEl&&!ctxEl.contains(e.target))closeMenu();},true);
 window.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();},true);
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&(pickRoomId||pickLinkId)){setTool('select');e.stopImmediatePropagation();}},true);
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&pickDest){endPick(false);e.stopImmediatePropagation();return;} if(e.key==='Escape'&&(pickRoomId||pickLinkId)){setTool('select');e.stopImmediatePropagation();}},true);
 window.addEventListener('blur',closeMenu); window.addEventListener('resize',closeMenu);
 document.addEventListener('wheel',e=>{if(ctxEl&&!ctxEl.contains(e.target))closeMenu();},{passive:true,capture:true});
 
@@ -2886,6 +2903,10 @@ function sendToScene(objs,targetId,move,at){
     if(move&&dst.objects.some(x=>x.id===c.id)) c.id=uid();
     if(!move&&c.kind==='token') c.name=uniqueNameIn(dst,(c.name||'Token').replace(/\s+\d+$/,''));
     dst.objects.push(c);
+  }
+  if(move&&S.ui.plFollow!==false){
+    const pids=new Set(); for(const o of objs) if(o.kind==='token') for(const id of (o.owners||[])) pids.add(id);
+    for(const pl of S.players) if(pids.has(pl.id)){ pl.view=dst.id===S.active?null:dst.id; for(const c of NET.conns) if(c.pid===pl.id&&c.open){ try{c.send({vtt:1,type:'msg',text:'You moved to “'+dst.name+'”'});}catch(e){} } }
   }
   if(move){ pushUndo(); const set=new Set(objs); src.objects=src.objects.filter(o=>!set.has(o)); selIds=selIds.filter(id=>!objs.some(o=>o.id===id)); }
   commit(); renderObjList(); renderInspector(); renderScenes();
@@ -3105,10 +3126,53 @@ function checkTriggers(moves,skip){
 }
 const ACTS=[['reveal','Reveal itself (trap)'],['toggle','Open / close or show / hide another object'],['teleport','Teleport the token (this scene)'],['scene','Send the token to another scene'],['ping','Ping the players here']];
 const zLabel=o=>(o.name||({prop:'Item',template:'Effect',token:'Token'}[o.kind]||o.kind))+(o.door?(o.open?' (open)':' (closed)'):'');
+let pickDest=null, pickHover=null, flashDest=null;
+const cellOf=(sc,p)=>{ const g=sc.grid; return {x:g.ox+(Math.floor((p.x-g.ox)/g.size)+0.5)*g.size, y:g.oy+(Math.floor((p.y-g.oy)/g.size)+0.5)*g.size}; };
+const cellName=(sc,pt)=>{ const g=sc.grid; return 'col '+(Math.floor((pt.x-g.ox)/g.size)+1)+', row '+(Math.floor((pt.y-g.oy)/g.size)+1); };
+function startPick(tr){
+  const t=tr.trig; let dst=cur();
+  if(t.act==='scene'){ dst=S.scenes.find(z=>z.id===t.tscene); if(!dst){ hint('Pick the scene first'); return; } }
+  pickDest={tr:tr.id,home:S.active,dst:dst.id}; pickHover=null;
+  if(dst.id!==S.active) switchScene(dst.id);
+  document.body.classList.add('picking'); hint('Click a square on “'+dst.name+'” to use as the destination – Esc cancels',4000); requestRender();
+}
+function endPick(ok,p){
+  const pk=pickDest; if(!pk) return; pickDest=null; pickHover=null; document.body.classList.remove('picking');
+  let tr=null;
+  if(ok){
+    const dst=S.scenes.find(z=>z.id===pk.dst), home=S.scenes.find(z=>z.id===pk.home);
+    tr=home&&home.objects.find(o=>o.id===pk.tr);
+    if(tr&&tr.trig&&dst){ pushUndo(); tr.trig.pt=cellOf(dst,p); flashDest={x:tr.trig.pt.x,y:tr.trig.pt.y,sc:dst.id,t0:performance.now()}; hint('Destination set: '+cellName(dst,tr.trig.pt)); }
+  } else hint('Cancelled');
+  if(pk.home!==S.active&&S.scenes.some(z=>z.id===pk.home)) switchScene(pk.home);
+  selIds=ok||true?[pk.tr]:selIds; commit(); renderObjList(); renderInspector(); requestRender();
+}
+function drawDestMarkers(ctx,scene,v,o){
+  const g=scene.grid.size, now=performance.now(), mk=[];
+  for(const sc of S.scenes) for(const ob of sc.objects){
+    const t=ob.trig; if(!t||!t.on||!t.pt) continue;
+    if((t.act==='teleport'&&sc===scene)||(t.act==='scene'&&t.tscene===scene.id)) mk.push({pt:t.pt,sel:selIds.includes(ob.id),ic:t.act==='scene'?'↘':'⇄',nm:ob.name});
+  }
+  if(pickHover&&pickDest){ const h=pickHover; ctx.save(); ctx.fillStyle='rgba(80,200,230,.28)'; ctx.strokeStyle='#3bb7d6'; ctx.lineWidth=3/v.s; ctx.fillRect(h.x-g/2,h.y-g/2,g,g); ctx.strokeRect(h.x-g/2,h.y-g/2,g,g); ctx.restore(); }
+  ctx.save();
+  for(const m of mk){
+    const a=m.sel?1:0.6, pulse=m.sel?0.5+0.5*Math.sin(now/260):0;
+    ctx.globalAlpha=a; ctx.fillStyle='rgba(140,90,220,.22)'; ctx.strokeStyle='#8a5ad8'; ctx.lineWidth=(m.sel?3:2)/v.s; ctx.setLineDash([6/v.s,4/v.s]);
+    ctx.fillRect(m.pt.x-g/2,m.pt.y-g/2,g,g); ctx.strokeRect(m.pt.x-g/2,m.pt.y-g/2,g,g); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(m.pt.x,m.pt.y,g*(0.22+0.1*pulse),0,7); ctx.stroke();
+    ctx.fillStyle='#e6d6ff'; ctx.font='700 '+g*0.42+'px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(m.ic,m.pt.x,m.pt.y+g*0.02);
+  }
+  if(flashDest&&flashDest.sc===scene.id){
+    const k=(now-flashDest.t0)/1400;
+    if(k>=1) flashDest=null; else for(let i=0;i<2;i++){ const kk=(k+i*0.4)%1; ctx.globalAlpha=(1-kk)*0.9; ctx.strokeStyle='#c9a2ff'; ctx.lineWidth=4/v.s; ctx.beginPath(); ctx.arc(flashDest.x,flashDest.y,g*(0.3+kk*1.4),0,7); ctx.stroke(); }
+  }
+  ctx.restore();
+  if(flashDest||mk.some(m=>m.sel)) setTimeout(requestRender,60);
+}
 function trigDesc(tr){
   const t=tr.trig, sc=cur(), f=id=>sc.objects.find(o=>o.id===id);
   if(t.act==='toggle'){const x=f(t.target); return x?(x.door?(t.tmode==='show'?'Open ':t.tmode==='hide'?'Close ':'Open / close '):(t.tmode==='show'?'Show ':t.tmode==='hide'?'Hide ':'Show / hide '))+'“'+(x.name||'object')+'”':'Target missing';}
-  if(t.act==='teleport'){const x=f(t.target); return x?'Teleport to “'+(x.name||'spot')+'”':'Destination missing';}
+  if(t.act==='teleport'){const x=f(t.target); return t.pt?'Teleport to '+cellName(sc,t.pt):x?'Teleport to “'+(x.name||'spot')+'”':'Destination missing';}
   if(t.act==='scene'){const d=S.scenes.find(z=>z.id===t.tscene); return d?'Send to scene “'+d.name+'”':'Scene missing';}
   if(t.act==='ping') return 'Ping the players here';
   return tr.hidden||tr.layer==='gm'?'Reveal “'+(tr.name||'Trap')+'” to the players':'';
@@ -3131,15 +3195,15 @@ function runTrap(tr,tok){
     hint((tok?tok.name+' → ':'')+trigDesc(tr)); return;
   }
   if(t.act==='teleport'){
-    const x=f(t.target); if(!x||!tok){hint(x?'Move a token in to test the teleport':'This trigger’s destination is missing – pick one in the Inspector');return;}
-    const b=objBox(x,g), q=freeSpot(tok,{x:b.x+b.w/2,y:b.y+b.h/2},g);
+    const x=f(t.target); if((!x&&!t.pt)||!tok){hint((x||t.pt)?'Move a token in to test the teleport':'This trigger’s destination is missing – pick one in the Inspector');return;}
+    const b=x&&objBox(x,g), q=freeSpot(tok,t.pt?{x:t.pt.x,y:t.pt.y}:{x:b.x+b.w/2,y:b.y+b.h/2},g);
     pushUndo(); tok.x=q.x; tok.y=q.y; fin(); drop(); commit(); requestRender(); renderInspector();
-    hint(tok.name+' teleported to “'+(x.name||'spot')+'”'); return;
+    hint(tok.name+' teleported to '+(t.pt?cellName(sc,t.pt):'“'+(x.name||'spot')+'”')); return;
   }
   if(t.act==='scene'){
     const d=S.scenes.find(z=>z.id===t.tscene); if(!d||!tok){hint(d?'Move a token in to test':'This trigger’s scene is missing – pick one in the Inspector');return;}
     const land=d.objects.find(o=>o.id===t.tdest), g1=d.grid.size, bb=land?objBox(land,g1):null;
-    fin(); drop(); sendToScene([tok],d.id,true,bb?{x:bb.x+bb.w/2,y:bb.y+bb.h/2}:null); return;
+    fin(); drop(); sendToScene([tok],d.id,true,t.pt?{x:t.pt.x,y:t.pt.y}:bb?{x:bb.x+bb.w/2,y:bb.y+bb.h/2}:null); return;
   }
   if(t.act==='ping'){
     const b=objBox(tr,g), px=b.x+b.w/2, py=b.y+b.h/2; addPing(px,py); send({type:'ping',x:px,y:py});
@@ -3526,6 +3590,7 @@ async function initGM(){
     if(e.button===2) rcDown={x:e.clientX,y:e.clientY};
     if(e.button===1||e.button===2||spaceDown){drag={type:'pan',sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y};return;}
     if(e.button!==0) return;
+    if(pickDest){ endPick(true,p); return; }
     if(e.altKey){doPing(p);return;}
     const sc=cur(), g=sc.grid.size;
     if(tool==='select'){
@@ -3589,6 +3654,7 @@ async function initGM(){
     }
   }
   cv.addEventListener('pointermove',e=>{
+    if(pickDest&&!drag){ pickHover=cellOf(cur(),screenToMap(e)); requestRender(); return; }
     if(!drag) return;
     if(drag.type==='pan'){view.x=drag.vx+e.clientX-drag.sx;view.y=drag.vy+e.clientY-drag.sy;requestRender();return;}
     const p=screenToMap(e), sc=cur(), g=sc.grid.size;
